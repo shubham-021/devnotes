@@ -8,6 +8,15 @@ export interface NavSection {
     items: NavItem[];
 }
 
+export interface ModuleContext {
+    section: NavSection;
+    sectionIndex: number;
+    item: NavItem;
+    itemIndex: number;
+    prev: NavItem | null;
+    next: NavItem | null;
+}
+
 export const navigation: NavSection[] = [
     {
         title: "Bubble Tea",
@@ -269,3 +278,28 @@ export const navigation: NavSection[] = [
         ],
     },
 ];
+
+export function getModuleFirstHref(section: NavSection): string {
+    return `/docs/${section.items[0].slug}`;
+}
+
+export function getModuleContext(slugParts: string[]): ModuleContext | null {
+    const joined = slugParts.join("/");
+
+    for (let sIdx = 0; sIdx < navigation.length; sIdx++) {
+        const section = navigation[sIdx];
+        const iIdx = section.items.findIndex((item) => item.slug === joined);
+        if (iIdx !== -1) {
+            return {
+                section,
+                sectionIndex: sIdx,
+                item: section.items[iIdx],
+                itemIndex: iIdx,
+                prev: iIdx > 0 ? section.items[iIdx - 1] : null,
+                next: iIdx < section.items.length - 1 ? section.items[iIdx + 1] : null,
+            };
+        }
+    }
+
+    return null;
+}

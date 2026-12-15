@@ -5,8 +5,7 @@ import { compileMDX } from "next-mdx-remote/rsc";
 import remarkGfm from "remark-gfm";
 import rehypeSlug from "rehype-slug";
 import rehypeHighlight from "rehype-highlight";
-import { CodeBlock } from "@/components/code-block";
-import { EditorStep } from "@/components/editor-step";
+import { mdxComponents } from "@/components/mdx-components";
 
 const contentDir = path.join(process.cwd(), "docs");
 
@@ -14,12 +13,6 @@ export interface Frontmatter {
     title: string;
     description: string;
 }
-
-// Custom components for MDX
-const components = {
-    pre: CodeBlock,
-    EditorStep,
-};
 
 export function getAllDocs(): { slug: string[]; frontmatter: Frontmatter }[] {
     const docs: { slug: string[]; frontmatter: Frontmatter }[] = [];
@@ -46,6 +39,16 @@ export function getAllDocs(): { slug: string[]; frontmatter: Frontmatter }[] {
     return docs;
 }
 
+export function getDocMetaBySlug(slug: string[]): Frontmatter | null {
+    const filePath = path.join(contentDir, ...slug) + ".mdx";
+    if (!fs.existsSync(filePath)) {
+        return null;
+    }
+    const fileContent = fs.readFileSync(filePath, "utf-8");
+    const { data } = matter(fileContent);
+    return data as Frontmatter;
+}
+
 export async function getDocBySlug(slug: string[]) {
     const filePath = path.join(contentDir, ...slug) + ".mdx";
 
@@ -58,7 +61,7 @@ export async function getDocBySlug(slug: string[]) {
 
     const { content: mdxContent } = await compileMDX<Frontmatter>({
         source: content,
-        components,
+        components: mdxComponents,
         options: {
             parseFrontmatter: true,
             mdxOptions: {

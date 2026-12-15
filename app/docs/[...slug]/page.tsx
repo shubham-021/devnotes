@@ -1,5 +1,7 @@
-import { notFound } from "next/navigation";
-import { getDocBySlug, getAllDocs } from "@/lib/mdx";
+import { notFound, redirect } from "next/navigation";
+import { getAllDocs, getDocBySlug } from "@/lib/mdx";
+import { getModuleContext } from "@/lib/navigation";
+import { DocStage } from "@/components/doc-stage";
 
 interface DocPageProps {
     params: Promise<{ slug: string[] }>;
@@ -7,35 +9,73 @@ interface DocPageProps {
 
 export async function generateStaticParams() {
     const docs = getAllDocs();
-    return docs.map((doc) => ({ slug: doc.slug }))
+    return docs
+        .filter((doc) => !(doc.slug.length === 1 && doc.slug[0] === "overview"))
+        .map((doc) => ({ slug: doc.slug }));
 }
 
 export async function generateMetadata({ params }: DocPageProps) {
     const { slug } = await params;
-    const doc = await getDocBySlug(slug);
 
+    if (slug.length === 1 && slug[0] === "overview") {
+        return {
+            title: "DevNotes",
+            description: "A personal reference for programming concepts and patterns",
+        };
+    }
+
+    const doc = await getDocBySlug(slug);
     if (!doc) return { title: "Not Found" };
 
     return {
         title: `${doc.frontmatter.title} | DevNotes`,
-        description: doc.frontmatter.description
-    }
+        description: doc.frontmatter.description,
+    };
 }
 
 export default async function DocPage({ params }: DocPageProps) {
     const { slug } = await params;
-    const doc = await getDocBySlug(slug);
 
+    if (slug.length === 1 && slug[0] === "overview") {
+        redirect("/");
+    }
+
+    const moduleContext = getModuleContext(slug);
+    if (!moduleContext) {
+        notFound();
+    }
+
+    const doc = await getDocBySlug(slug);
     if (!doc) {
         notFound();
     }
 
     return (
-        <article className="prose prose-invert max-w-none">
-            <h1>{doc.frontmatter.title}</h1>
-            <p className="lead text-zinc-400">{doc.frontmatter.description}</p>
-            <hr className="my-8 border-zinc-800" />
+        <DocStage
+            slugKey={moduleContext.item.slug}
+            moduleTitle={moduleContext.section.title}
+            itemIndex={moduleContext.itemIndex}
+            totalItems={moduleContext.section.items.length}
+            title={doc.frontmatter.title}
+            description={doc.frontmatter.description}
+            prev={
+                moduleContext.prev
+                    ? {
+                          title: moduleContext.prev.title,
+                          slug: moduleContext.prev.slug,
+                      }
+                    : null
+            }
+            next={
+                moduleContext.next
+                    ? {
+                          title: moduleContext.next.title,
+                          slug: moduleContext.next.slug,
+                      }
+                    : null
+            }
+        >
             {doc.content}
-        </article>
-    )
+        </DocStage>
+    );
 }

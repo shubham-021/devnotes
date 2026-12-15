@@ -41,8 +41,6 @@ export function EditorStep({ id }: EditorStepProps) {
             code={step.code}
             lines={lines}
             annotations={stepAnnotations}
-            prevStep={prev ? { slug: prev.slug, title: prev.title } : null}
-            nextStep={next ? { slug: next.slug, title: next.title } : null}
         />
     );
 }

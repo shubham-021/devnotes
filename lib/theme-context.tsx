@@ -1,53 +1,164 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useState,
+    type ReactNode,
+} from "react";
 
-type Theme = "light" | "dark";
+export type AmbienceMode =
+    | "dark"
+    | "light"
+    | "system"
+    | "rainy"
+    | "sunny"
+    | "thunderstorm";
+
+export type ResolvedAmbience = Exclude<AmbienceMode, "system">;
+export type Theme = "light" | "dark";
 
 interface ThemeContextType {
+    ambience: AmbienceMode;
+    resolvedAmbience: ResolvedAmbience;
     theme: Theme;
+    setAmbience: (mode: AmbienceMode) => void;
     toggleTheme: () => void;
+    ambientEffects: boolean;
+    setAmbientEffects: (enabled: boolean) => void;
+    isMobile: boolean;
     isLoaded: boolean;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-const STORAGE_KEY = "devnotes-theme";
+const AMBIENCE_STORAGE_KEY = "devnotes-ambience";
+const LEGACY_THEME_STORAGE_KEY = "devnotes-theme";
+const EFFECTS_STORAGE_KEY = "devnotes-ambient-effects";
+
+const VALID_MODES = new Set<AmbienceMode>([
+    "dark",
+    "light",
+    "system",
+    "rainy",
+    "sunny",
+    "thunderstorm",
+]);
+
+function resolvePolarity(mode: ResolvedAmbience): Theme {
+    return mode === "light" || mode === "sunny" || mode === "rainy"
+        ? "light"
+        : "dark";
+}
+
+function clampForMobile(mode: ResolvedAmbience): "light" | "dark" {
+    return resolvePolarity(mode);
+}
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-    const [theme, setTheme] = useState<Theme>("dark");
+    const [ambience, setAmbienceState] = useState<AmbienceMode>("system");
+    const [systemDark, setSystemDark] = useState(true);
+    const [ambientEffects, setAmbientEffectsState] = useState(true);
+    const [isMobile, setIsMobile] = useState(false);
     const [isLoaded, setIsLoaded] = useState(false);
 
-    // Load saved preference or detect system preference
     useEffect(() => {
-        const saved = localStorage.getItem(STORAGE_KEY) as Theme | null;
-        if (saved) {
-            setTheme(saved);
-        } else {
-            // Detect system preference
-            const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-            setTheme(prefersDark ? "dark" : "light");
+        const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
+        const mobileMedia = window.matchMedia("(max-width: 767px)");
+
+        setSystemDark(darkMedia.matches);
+        setIsMobile(mobileMedia.matches);
+
+        const handleDarkChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+        const handleMobileChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+
+        darkMedia.addEventListener("change", handleDarkChange);
+        mobileMedia.addEventListener("change", handleMobileChange);
+
+        try {
+            const savedAmbience = localStorage.getItem(
+                AMBIENCE_STORAGE_KEY
+            ) as AmbienceMode | null;
+            if (savedAmbience && VALID_MODES.has(savedAmbience)) {
+                setAmbienceState(savedAmbience);
+            } else {
+                const legacyTheme = localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
+                if (legacyTheme === "light" || legacyTheme === "dark") {
+                    setAmbienceState(legacyTheme);
+                } else {
+                    setAmbienceState("system");
+                }
+            }
+
+            const savedEffects = localStorage.getItem(EFFECTS_STORAGE_KEY);
+            if (savedEffects === "false") {
+                setAmbientEffectsState(false);
+            }
+        } catch {
+            // Ignore storage restrictions
         }
+
         setIsLoaded(true);
+        return () => {
+            darkMedia.removeEventListener("change", handleDarkChange);
+            mobileMedia.removeEventListener("change", handleMobileChange);
+        };
     }, []);
 
-    // Apply theme to document
-    useEffect(() => {
-        if (isLoaded) {
-            document.documentElement.setAttribute("data-theme", theme);
-            document.documentElement.classList.remove("light", "dark");
-            document.documentElement.classList.add(theme);
-        }
-    }, [theme, isLoaded]);
+    const baseResolved: ResolvedAmbience =
+        ambience === "system" ? (systemDark ? "dark" : "light") : ambience;
+    const resolvedAmbience: ResolvedAmbience = isMobile
+        ? clampForMobile(baseResolved)
+        : baseResolved;
+    const theme: Theme = resolvePolarity(resolvedAmbience);
 
-    const toggleTheme = () => {
-        const newTheme = theme === "dark" ? "light" : "dark";
-        setTheme(newTheme);
-        localStorage.setItem(STORAGE_KEY, newTheme);
-    };
+    useEffect(() => {
+        if (!isLoaded) return;
+        const root = document.documentElement;
+        root.setAttribute("data-ambience", resolvedAmbience);
+        root.setAttribute("data-theme", theme);
+        root.classList.remove("light", "dark");
+        root.classList.add(theme);
+    }, [resolvedAmbience, theme, isLoaded]);
+
+    const setAmbience = useCallback((mode: AmbienceMode) => {
+        setAmbienceState(mode);
+        try {
+            localStorage.setItem(AMBIENCE_STORAGE_KEY, mode);
+        } catch {
+            // Ignore storage restrictions
+        }
+    }, []);
+
+    const setAmbientEffects = useCallback((enabled: boolean) => {
+        setAmbientEffectsState(enabled);
+        try {
+            localStorage.setItem(EFFECTS_STORAGE_KEY, String(enabled));
+        } catch {
+            // Ignore storage restrictions
+        }
+    }, []);
+
+    const toggleTheme = useCallback(() => {
+        setAmbience(theme === "dark" ? "light" : "dark");
+    }, [theme, setAmbience]);
 
     return (
-        <ThemeContext.Provider value={{ theme, toggleTheme, isLoaded }}>
+        <ThemeContext.Provider
+            value={{
+                ambience,
+                resolvedAmbience,
+                theme,
+                setAmbience,
+                toggleTheme,
+                ambientEffects,
+                setAmbientEffects,
+                isMobile,
+                isLoaded,
+            }}
+        >
             {children}
         </ThemeContext.Provider>
     );

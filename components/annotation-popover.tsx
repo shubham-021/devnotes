@@ -117,10 +117,10 @@ export function AnnotationPopover({
                 zIndex: 80,
             }}
             className={cn(
-                "w-[min(420px,calc(100vw-24px))] rounded-xl overflow-hidden border transition-opacity duration-150",
+                "w-[min(420px,calc(100vw-24px))] rounded-xl overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] backdrop-blur-md transition-opacity duration-150",
                 isDark
-                    ? "bg-zinc-900/95 backdrop-blur-md border-zinc-700/80 text-zinc-100 shadow-[0_22px_55px_rgba(0,0,0,0.72)]"
-                    : "bg-[#fdfbf7]/98 backdrop-blur-md border-[#d6cbb8] text-[#3d3629] shadow-[0_18px_42px_rgba(61,54,41,0.18)]"
+                    ? "shadow-[0_22px_55px_rgba(0,0,0,0.72)]"
+                    : "shadow-[0_18px_42px_rgba(0,0,0,0.14)]"
             )}
         >
             {/* Directional caret */}
@@ -128,30 +128,17 @@ export function AnnotationPopover({
                 <div
                     style={{ left: coords.arrowLeft - 5 }}
                     className={cn(
-                        "absolute w-2.5 h-2.5 rotate-45 pointer-events-none",
+                        "absolute w-2.5 h-2.5 rotate-45 pointer-events-none bg-[var(--bg-elevated)] border-[var(--border-strong)]",
                         coords.placement === "bottom"
                             ? "-top-1.5 border-l border-t"
-                            : "-bottom-1.5 border-r border-b",
-                        isDark
-                            ? "bg-zinc-900 border-zinc-700/80"
-                            : "bg-[#fdfbf7] border-[#d6cbb8]"
+                            : "-bottom-1.5 border-r border-b"
                     )}
                 />
             )}
 
             {/* Header */}
-            <div
-                className={cn(
-                    "px-4 py-2.5 border-b flex items-center justify-between gap-2",
-                    isDark ? "border-zinc-800/90" : "border-[#e6dec9]"
-                )}
-            >
-                <h4
-                    className={cn(
-                        "font-mono text-[13px] font-medium leading-snug break-all",
-                        isDark ? "text-white" : "text-[#1a1610]"
-                    )}
-                >
+            <div className="px-4 py-2.5 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2">
+                <h4 className="font-mono text-[13px] font-medium leading-snug break-all text-[var(--text-primary)]">
                     {annotation.title}
                 </h4>
 
@@ -160,12 +147,7 @@ export function AnnotationPopover({
                         type="button"
                         onClick={onClose}
                         aria-label="Close annotation"
-                        className={cn(
-                            "shrink-0 p-1 rounded-md transition-colors cursor-pointer",
-                            isDark
-                                ? "text-zinc-400 hover:text-white hover:bg-zinc-800"
-                                : "text-[#786c5e] hover:text-[#1a1610] hover:bg-[#e6dec9]"
-                        )}
+                        className="shrink-0 p-1 rounded-md transition-colors cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
                     >
                         <X className="w-3.5 h-3.5" />
                     </button>
@@ -174,36 +156,20 @@ export function AnnotationPopover({
 
             {/* Scrollable Body */}
             <div className="annotation-scroll max-h-[min(360px,55vh)] overflow-y-auto px-4 py-3 space-y-3 text-[12.5px] leading-relaxed">
-                <p className={isDark ? "text-zinc-200" : "text-[#3d3629]"}>
+                <p className="text-[var(--text-secondary)]">
                     {annotation.summary}
                 </p>
 
                 {annotation.details && annotation.details.length > 0 && (
-                    <div
-                        className={cn(
-                            "rounded-lg border divide-y text-[12px]",
-                            isDark
-                                ? "bg-zinc-950/60 border-zinc-800 divide-zinc-800/80"
-                                : "bg-[#f5f0e6]/70 border-[#e6dec9] divide-[#e6dec9]"
-                        )}
-                    >
+                    <div className="rounded-lg border border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[12px]">
                         {annotation.details.map((item, idx) => (
                             <div key={idx} className="px-3 py-2 flex flex-col gap-0.5">
                                 {item.label && (
-                                    <span
-                                        className={cn(
-                                            "font-mono text-[11px] font-semibold",
-                                            isDark ? "text-zinc-100" : "text-[#1a1610]"
-                                        )}
-                                    >
+                                    <span className="font-mono text-[11px] font-semibold text-[var(--text-primary)]">
                                         {item.label}
                                     </span>
                                 )}
-                                <span
-                                    className={
-                                        isDark ? "text-zinc-300" : "text-[#574d3e]"
-                                    }
-                                >
+                                <span className="text-[var(--text-secondary)]">
                                     {item.text}
                                 </span>
                             </div>
@@ -212,60 +178,27 @@ export function AnnotationPopover({
                 )}
 
                 {annotation.codeExample && (
-                    <div
-                        className={cn(
-                            "rounded-lg border overflow-hidden",
-                            isDark
-                                ? "bg-zinc-950 border-zinc-800"
-                                : "bg-[#eee7d6] border-[#d6cbb8]"
-                        )}
-                    >
+                    <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-code)] overflow-hidden">
                         {annotation.codeExample.label && (
-                            <div
-                                className={cn(
-                                    "px-3 py-1 text-[10.5px] font-medium border-b",
-                                    isDark
-                                        ? "text-zinc-400 border-zinc-800 bg-zinc-900/60"
-                                        : "text-[#6b5e4d] border-[#d6cbb8] bg-[#e6dec9]/60"
-                                )}
-                            >
+                            <div className="px-3 py-1 text-[10.5px] font-medium border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-muted)]">
                                 {annotation.codeExample.label}
                             </div>
                         )}
-                        <pre
-                            className={cn(
-                                "p-2.5 font-mono text-[11px] leading-relaxed overflow-x-auto m-0",
-                                isDark ? "text-zinc-200" : "text-[#2c261d]"
-                            )}
-                        >
+                        <pre className="p-2.5 font-mono text-[11px] leading-relaxed overflow-x-auto m-0 text-[var(--text-primary)]">
                             <code>{annotation.codeExample.code}</code>
                         </pre>
                     </div>
                 )}
 
                 {annotation.note && (
-                    <div
-                        className={cn(
-                            "border-l-2 pl-3 py-1.5 pr-2.5 rounded-r-md text-[12px]",
-                            isDark
-                                ? "border-zinc-600 bg-zinc-800/45 text-zinc-300"
-                                : "border-[#b8aa93] bg-[#eee7d6]/75 text-[#3d3629]"
-                        )}
-                    >
+                    <div className="border-l-2 border-[var(--border-strong)] bg-[var(--surface-subtle)] pl-3 py-1.5 pr-2.5 rounded-r-md text-[12px] text-[var(--text-secondary)]">
                         {annotation.note}
                     </div>
                 )}
             </div>
 
             {/* Footer */}
-            <div
-                className={cn(
-                    "px-4 py-1.5 border-t flex items-center justify-between text-[10.5px]",
-                    isDark
-                        ? "bg-zinc-950/50 border-zinc-800/80 text-zinc-500"
-                        : "bg-[#f5f0e6]/80 border-[#e6dec9] text-[#786c5e]"
-                )}
-            >
+            <div className="px-4 py-1.5 border-t border-[var(--border-hairline)] bg-[var(--surface-subtle)] flex items-center justify-between text-[10.5px] text-[var(--text-muted)]">
                 <span className="inline-flex items-center gap-1">
                     <Pin className="w-3 h-3" />
                     {isPinned
