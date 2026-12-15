@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import rehypeSlug from "rehype-slug";
 import rehypeHighlight from "rehype-highlight";
 import { CodeBlock } from "@/components/code-block";
+import { EditorStep } from "@/components/editor-step";
 
 const contentDir = path.join(process.cwd(), "docs");
 
@@ -17,6 +18,7 @@ export interface Frontmatter {
 // Custom components for MDX
 const components = {
     pre: CodeBlock,
+    EditorStep,
 };
 
 export function getAllDocs(): { slug: string[]; frontmatter: Frontmatter }[] {
