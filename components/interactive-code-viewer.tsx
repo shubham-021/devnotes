@@ -43,6 +43,14 @@ export function InteractiveCodeViewer({
         [lines]
     );
 
+    const gutterDigits = useMemo(() => {
+        let maxNum = 0;
+        for (const line of lines) {
+            if (line.lineNumber > maxNum) maxNum = line.lineNumber;
+        }
+        return Math.max(2, String(maxNum).length);
+    }, [lines]);
+
     const clearTimers = useCallback(() => {
         if (openTimerRef.current) {
             clearTimeout(openTimerRef.current);
@@ -195,8 +203,9 @@ export function InteractiveCodeViewer({
                                 >
                                     <span
                                         aria-hidden="true"
+                                        style={{ minWidth: `calc(${gutterDigits}ch + 2rem)` }}
                                         className={cn(
-                                            "select-none shrink-0 text-right pr-3 pl-3.5 w-11 text-[11px] tabular-nums border-l-2",
+                                            "select-none shrink-0 whitespace-nowrap text-right pr-3 pl-3.5 text-[11px] tabular-nums border-l-2",
                                             highlightDiff
                                                 ? isDark
                                                     ? "border-emerald-400 text-emerald-400/90"

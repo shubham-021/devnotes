@@ -126,7 +126,6 @@ interface SantaFlight {
     departSpline: SplineSampler | null;
     landX: number;
     landY: number;
-    exitRight: boolean;
     treeGiftDropped: boolean;
     skyGiftDropped: boolean;
     dropTriggerRatio: number;
@@ -439,13 +438,20 @@ function evalCatmullRom(points: Point2D[], t: number): Point2D {
     return evalCatmullRomSegment(p0, p1, p2, p3, u);
 }
 
-function buildSplineSampler(points: Point2D[], samples = 240): SplineSampler {
+function buildSplineSampler(
+    points: Point2D[],
+    samples = 240,
+    maxY?: number
+): SplineSampler {
     const pts: Point2D[] = [];
     const cum: number[] = [0];
     let total = 0;
 
     for (let i = 0; i <= samples; i++) {
         const pt = evalCatmullRom(points, i / samples);
+        if (maxY !== undefined && pt.y > maxY) {
+            pt.y = maxY;
+        }
         pts.push(pt);
         if (i > 0) {
             total += Math.hypot(pt.x - pts[i - 1].x, pt.y - pts[i - 1].y);
@@ -511,33 +517,27 @@ function buildSplineSampler(points: Point2D[], samples = 240): SplineSampler {
     };
 }
 
-function computePartPose(dx: number, dy: number) {
-    const len = Math.hypot(dx, dy) || 1;
-    const nx = dx / len;
-    const ny = dy / len;
-    const raw = clamp(nx / 0.42, -1, 1);
-    const eased = raw * (1.5 - 0.5 * raw * raw);
-    const sign = eased >= 0 ? 1 : -1;
-    const drawSx =
-        Math.abs(eased) >= 0.995 ? sign : sign * Math.max(0.14, Math.abs(eased));
-    const tilt = eased * ny * 0.4;
-    return { drawSx, tilt };
+function computePartPose(dx: number, dy: number, dir: 1 | -1) {
+    const horiz = Math.max(1e-4, Math.abs(dx));
+    const ny = dy / Math.hypot(horiz, dy);
+    const tilt = clamp(dir * ny * 0.34, -0.34, 0.34);
+    return { flipX: dir === -1, tilt };
 }
 
-function drawBankedSprite(
+function drawOrientedSprite(
     ctx: CanvasRenderingContext2D,
     sprite: PixelSprite,
     cx: number,
     cy: number,
-    drawSx: number,
+    flipX: boolean,
     tilt: number,
     alpha: number
 ) {
     const w = sprite[0].length * PIXEL;
     const h = sprite.length * PIXEL;
-    if (Math.abs(drawSx) >= 0.995 && Math.abs(tilt) < 0.015) {
+    if (Math.abs(tilt) < 0.012) {
         drawPixelSprite(ctx, sprite, cx - w * 0.5, cy - h * 0.5, PIXEL, {
-            flipX: drawSx < 0,
+            flipX,
             alpha,
         });
         return;
@@ -545,8 +545,7 @@ function drawBankedSprite(
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(tilt);
-    ctx.scale(drawSx, 1);
-    drawPixelSprite(ctx, sprite, -w * 0.5, -h * 0.5, PIXEL, { alpha });
+    drawPixelSprite(ctx, sprite, -w * 0.5, -h * 0.5, PIXEL, { flipX, alpha });
     ctx.restore();
 }
 
@@ -555,10 +554,10 @@ function toWorldAnchor(
     cy: number,
     lx: number,
     ly: number,
-    drawSx: number,
+    dir: 1 | -1,
     tilt: number
 ) {
-    const sx = lx * drawSx;
+    const sx = lx * dir;
     const c = Math.cos(tilt);
     const s = Math.sin(tilt);
     return {
@@ -663,7 +662,11 @@ function drawStreetLamp(
     return { lampX: lanternX, lanternY };
 }
 
-export function ChristmasBackdrop() {
+export function ChristmasBackdrop({
+    effectsEnabled = true,
+}: {
+    effectsEnabled?: boolean;
+}) {
     const {
         santaEnabled,
         bellsEnabled,
@@ -705,12 +708,49 @@ export function ChristmasBackdrop() {
 
     useEffect(() => {
         const skyCanvas = skyCanvasRef.current;
-        const bankCanvas = bankCanvasRef.current;
-        if (!skyCanvas || !bankCanvas) return;
+        if (!skyCanvas) return;
 
         const skyCtx = skyCanvas.getContext("2d");
+        if (!skyCtx) return;
+
+        const configureCanvas = (
+            canvas: HTMLCanvasElement,
+            ctx: CanvasRenderingContext2D,
+            w: number,
+            h: number,
+            dpr: number
+        ) => {
+            canvas.width = Math.floor(w * dpr);
+            canvas.height = Math.floor(h * dpr);
+            canvas.style.width = `${w}px`;
+            canvas.style.height = `${h}px`;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.imageSmoothingEnabled = false;
+        };
+
+        if (!effectsEnabled) {
+            document.documentElement.classList.remove("christmas-broom-active");
+            const drawStaticGraffiti = () => {
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                configureCanvas(skyCanvas, skyCtx, w, h, dpr);
+                skyCtx.clearRect(0, 0, w, h);
+                const graffiti = buildGraffitiCanvas(w, dpr);
+                skyCtx.drawImage(graffiti, 0, 0, w, GRAFFITI_MAX_ROWS * PIXEL);
+            };
+            drawStaticGraffiti();
+            window.addEventListener("resize", drawStaticGraffiti);
+            return () => {
+                window.removeEventListener("resize", drawStaticGraffiti);
+            };
+        }
+
+        const bankCanvas = bankCanvasRef.current;
+        if (!bankCanvas) return;
+
         const bankCtx = bankCanvas.getContext("2d");
-        if (!skyCtx || !bankCtx) return;
+        if (!bankCtx) return;
 
         let width = window.innerWidth;
         let height = window.innerHeight;
@@ -743,21 +783,6 @@ export function ChristmasBackdrop() {
                 arr[i] = Math.min(c, seeded);
             }
             return arr;
-        };
-
-        const configureCanvas = (
-            canvas: HTMLCanvasElement,
-            ctx: CanvasRenderingContext2D,
-            w: number,
-            h: number,
-            dpr: number
-        ) => {
-            canvas.width = Math.floor(w * dpr);
-            canvas.height = Math.floor(h * dpr);
-            canvas.style.width = `${w}px`;
-            canvas.style.height = `${h}px`;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.imageSmoothingEnabled = false;
         };
 
         const initStars = (): TwinkleStar[] =>
@@ -928,68 +953,53 @@ export function ChristmasBackdrop() {
         const buildDepartSpline = (
             landX: number,
             takeoffY: number,
-            exitRight: boolean
+            dir: 1 | -1
         ) => {
-            const startX = landX - LEAD_ARC_OFFSET;
-            const takeoffLoop: Point2D[] = [
-                { x: startX, y: takeoffY },
-                { x: startX - 28, y: takeoffY - 12 },
-                { x: startX - 52, y: takeoffY - 50 },
-                { x: startX - 44, y: takeoffY - 102 },
-                { x: startX - 4, y: takeoffY - 144 },
-                { x: startX + 70, y: takeoffY - 168 },
-            ];
+            if (dir === -1) {
+                return buildSplineSampler(
+                    [
+                        { x: landX, y: takeoffY },
+                        { x: landX - 75, y: takeoffY },
+                        { x: landX - 165, y: Math.max(105, takeoffY - 48) },
+                        {
+                            x: -TRAIN_HALF_WIDTH - 90,
+                            y: Math.max(90, takeoffY - 145),
+                        },
+                    ],
+                    240,
+                    takeoffY
+                );
+            }
 
-            if (exitRight) {
-                return buildSplineSampler([
-                    ...takeoffLoop,
+            const midX = Math.max(
+                landX + 330,
+                width * (0.48 + Math.random() * 0.12)
+            );
+            const upperRightX = Math.max(
+                midX + 160,
+                width * (0.74 + Math.random() * 0.1)
+            );
+            return buildSplineSampler(
+                [
+                    { x: landX, y: takeoffY },
+                    { x: landX + 75, y: takeoffY },
+                    { x: landX + 195, y: Math.max(140, takeoffY - 52) },
                     {
-                        x: width * (0.44 + Math.random() * 0.14),
+                        x: midX,
                         y: height * (0.34 + Math.random() * 0.14),
                     },
                     {
-                        x: width * (0.72 + Math.random() * 0.12),
-                        y: height * (0.2 + Math.random() * 0.14),
+                        x: upperRightX,
+                        y: height * (0.18 + Math.random() * 0.16),
                     },
                     {
-                        x: width + TRAIN_HALF_WIDTH + 75,
+                        x: width + TRAIN_HALF_WIDTH + 90,
                         y: height * (0.14 + Math.random() * 0.14),
                     },
-                ]);
-            }
-
-            const turnX = clamp(
-                width * (0.58 + Math.random() * 0.1),
-                startX + 200,
-                width - 140
+                ],
+                240,
+                takeoffY
             );
-            const turnMidY = clamp(
-                height * (0.25 + Math.random() * 0.08),
-                125,
-                Math.max(150, takeoffY - 220)
-            );
-            const rY = clamp(height * 0.1, 68, 96);
-
-            return buildSplineSampler([
-                ...takeoffLoop,
-                {
-                    x: Math.min(turnX - 60, width * (0.4 + Math.random() * 0.08)),
-                    y: (takeoffY - 168 + turnMidY + rY) * 0.52,
-                },
-                { x: turnX - 24, y: turnMidY + rY },
-                { x: turnX + 46, y: turnMidY + rY * 0.45 },
-                { x: turnX + 58, y: turnMidY },
-                { x: turnX + 34, y: turnMidY - rY * 0.55 },
-                { x: turnX - 36, y: turnMidY - rY },
-                {
-                    x: width * (0.26 + Math.random() * 0.1),
-                    y: height * (0.14 + Math.random() * 0.08),
-                },
-                {
-                    x: -TRAIN_HALF_WIDTH - 75,
-                    y: height * (0.12 + Math.random() * 0.14),
-                },
-            ]);
         };
 
         const getCruiseSpeed = () => clamp(width * 0.068, 72, 112);
@@ -1014,77 +1024,54 @@ export function ChristmasBackdrop() {
                     : 0;
             const landY = height - snowAtLand - 14 * PIXEL;
 
-            const enterFromRight = Math.random() < 0.55;
-            const exitRight = Math.random() < 0.6;
-            const glideInPoints: Point2D[] = [
-                { x: landX + 190, y: Math.max(120, landY - 30) },
-                { x: landX + 75, y: landY },
-                { x: landX, y: landY },
-            ];
+            const enterFromRight = Math.random() < 0.6;
+            const dir: 1 | -1 = enterFromRight ? -1 : 1;
 
             let approachPoints: Point2D[];
             if (enterFromRight) {
                 const midX = Math.max(
-                    landX + 270,
-                    width * (0.46 + Math.random() * 0.14)
+                    landX + 290,
+                    width * (0.46 + Math.random() * 0.12)
                 );
                 const upperRightX = Math.max(
-                    midX + 140,
+                    midX + 160,
                     width * (0.72 + Math.random() * 0.1)
                 );
                 approachPoints = [
                     {
-                        x: width + TRAIN_HALF_WIDTH + 75,
-                        y: height * (0.15 + Math.random() * 0.16),
+                        x: width + TRAIN_HALF_WIDTH + 90,
+                        y: height * (0.15 + Math.random() * 0.15),
                     },
                     {
                         x: upperRightX,
-                        y: height * (0.2 + Math.random() * 0.16),
+                        y: height * (0.22 + Math.random() * 0.15),
                     },
                     {
                         x: midX,
-                        y: height * (0.24 + Math.random() * 0.16),
+                        y: height * (0.18 + Math.random() * 0.15),
                     },
-                    ...glideInPoints,
+                    { x: landX + 175, y: Math.max(120, landY - 52) },
+                    { x: landX + 75, y: landY },
+                    { x: landX, y: landY },
                 ];
             } else {
-                const turnCenterY = clamp(
-                    height * (0.28 + Math.random() * 0.1),
-                    165,
-                    Math.max(195, landY - 190)
-                );
-                const turnRadiusY = clamp(height * 0.13, 84, 128);
-                const turnBaseX = clamp(
-                    width * (0.64 + Math.random() * 0.12),
-                    landX + 280,
-                    width - 155
-                );
-                const turnApexX = Math.min(
-                    width - 92,
-                    turnBaseX + clamp(width * 0.08, 68, 112)
-                );
-
                 approachPoints = [
                     {
-                        x: -TRAIN_HALF_WIDTH - 75,
-                        y: height * (0.14 + Math.random() * 0.12),
+                        x: -TRAIN_HALF_WIDTH - 90,
+                        y: Math.max(95, landY - (125 + Math.random() * 35)),
                     },
-                    {
-                        x: Math.min(turnBaseX - 140, width * (0.34 + Math.random() * 0.1)),
-                        y: height * (0.12 + Math.random() * 0.1),
-                    },
-                    { x: turnBaseX, y: turnCenterY - turnRadiusY },
-                    { x: turnApexX - 18, y: turnCenterY - turnRadiusY * 0.52 },
-                    { x: turnApexX, y: turnCenterY },
-                    { x: turnApexX - 18, y: turnCenterY + turnRadiusY * 0.52 },
-                    { x: turnBaseX - 30, y: turnCenterY + turnRadiusY },
-                    ...glideInPoints,
+                    { x: landX - 180, y: Math.max(110, landY - 46) },
+                    { x: landX - 75, y: landY },
+                    { x: landX, y: landY },
                 ];
             }
 
-            const approachSpline = buildSplineSampler(approachPoints);
+            const approachSpline = buildSplineSampler(approachPoints, 240, landY);
             const cruisePxPerSec = getCruiseSpeed();
             const approachSpan = approachSpline.totalLength + 25 * PIXEL;
+            const approachDuration = enterFromRight
+                ? clamp(approachSpan / cruisePxPerSec, 10.0, 15.0)
+                : clamp(approachSpan / cruisePxPerSec, 3.8, 6.0);
 
             const audio = prefsRef.current.bellsEnabled
                 ? startSantaJingleSession()
@@ -1093,21 +1080,16 @@ export function ChristmasBackdrop() {
             activeSanta = {
                 cx: approachPoints[0].x,
                 y: approachPoints[0].y,
-                dir: enterFromRight ? -1 : 1,
+                dir,
                 phase: "approach",
                 phaseElapsed: 0,
-                approachDuration: clamp(
-                    approachSpan / cruisePxPerSec,
-                    10.0,
-                    15.0
-                ),
+                approachDuration,
                 stopDuration: 2.6,
                 departDuration: 12.0,
                 approachSpline,
                 departSpline: null,
                 landX,
                 landY,
-                exitRight,
                 treeGiftDropped: false,
                 skyGiftDropped: false,
                 dropTriggerRatio: 0.28 + Math.random() * 0.36,
@@ -1266,22 +1248,22 @@ export function ChristmasBackdrop() {
 
                 let bobScale = 1;
                 let pathFinished = false;
-                let sleighSample = {
-                    x: s.landX - SLEIGH_ARC_OFFSET,
+                let sleighSample: { x: number; y: number; dx: number; dy: number } = {
+                    x: s.landX + s.dir * SLEIGH_ARC_OFFSET,
                     y: s.y,
-                    dx: -1,
+                    dx: s.dir,
                     dy: 0,
                 };
-                let rearSample = {
-                    x: s.landX - REAR_ARC_OFFSET,
+                let rearSample: { x: number; y: number; dx: number; dy: number } = {
+                    x: s.landX + s.dir * REAR_ARC_OFFSET,
                     y: s.y,
-                    dx: -1,
+                    dx: s.dir,
                     dy: 0,
                 };
-                let leadSample = {
-                    x: s.landX - LEAD_ARC_OFFSET,
+                let leadSample: { x: number; y: number; dx: number; dy: number } = {
+                    x: s.landX + s.dir * LEAD_ARC_OFFSET,
                     y: s.y,
-                    dx: -1,
+                    dx: s.dir,
                     dy: 0,
                 };
 
@@ -1305,13 +1287,11 @@ export function ChristmasBackdrop() {
 
                     s.cx = centerSample.x;
                     s.y = centerSample.y;
-                    if (Math.abs(centerSample.dx) > 0.25) {
-                        s.dir = centerSample.dx >= 0 ? 1 : -1;
-                    }
                     bobScale = clamp((1 - u) * 2.8, 0, 1);
 
                     // Drop occasional parachute gift along his sky route
                     if (
+                        s.dir === -1 &&
                         !s.skyGiftDropped &&
                         u >= s.dropTriggerRatio &&
                         u < 0.72 &&
@@ -1331,12 +1311,10 @@ export function ChristmasBackdrop() {
                     if (u >= 1) {
                         s.phase = "stopped";
                         s.phaseElapsed = 0;
-                        s.dir = -1;
                         s.cx = s.landX;
                         s.y = s.landY;
                     }
                 } else if (s.phase === "stopped") {
-                    s.dir = -1;
                     s.cx = s.landX;
                     const landCol = clamp(Math.floor(s.landX / PIXEL), 0, cols - 1);
                     const snowAtLand = allowCollection
@@ -1346,21 +1324,21 @@ export function ChristmasBackdrop() {
                     bobScale = 0;
 
                     sleighSample = {
-                        x: s.landX - SLEIGH_ARC_OFFSET,
+                        x: s.landX + s.dir * SLEIGH_ARC_OFFSET,
                         y: s.y,
-                        dx: -1,
+                        dx: s.dir,
                         dy: 0,
                     };
                     rearSample = {
-                        x: s.landX - REAR_ARC_OFFSET,
+                        x: s.landX + s.dir * REAR_ARC_OFFSET,
                         y: s.y,
-                        dx: -1,
+                        dx: s.dir,
                         dy: 0,
                     };
                     leadSample = {
-                        x: s.landX - LEAD_ARC_OFFSET,
+                        x: s.landX + s.dir * LEAD_ARC_OFFSET,
                         y: s.y,
-                        dx: -1,
+                        dx: s.dir,
                         dy: 0,
                     };
 
@@ -1381,22 +1359,20 @@ export function ChristmasBackdrop() {
                     }
 
                     if (s.phaseElapsed >= s.stopDuration) {
-                        s.departSpline = buildDepartSpline(s.landX, s.y, s.exitRight);
-                        const departSpan = s.departSpline.totalLength + 50.5 * PIXEL;
-                        s.departDuration = clamp(
-                            departSpan / getCruiseSpeed(),
-                            10.0,
-                            15.0
-                        );
+                        s.departSpline = buildDepartSpline(s.landX, s.y, s.dir);
+                        const departSpan = s.departSpline.totalLength + 60;
+                        s.departDuration =
+                            s.dir === 1
+                                ? clamp(departSpan / getCruiseSpeed(), 10.0, 15.0)
+                                : clamp(departSpan / getCruiseSpeed(), 3.8, 6.0);
                         s.phase = "depart";
                         s.phaseElapsed = 0;
                     }
                 } else if (s.departSpline) {
                     const u = clamp(s.phaseElapsed / s.departDuration, 0, 1);
                     const eased = easeInCruise(u, 0.24);
-                    const startDist = -LEAD_ARC_OFFSET;
-                    const endDist = s.departSpline.totalLength + 28 * PIXEL;
-                    const dist = startDist + eased * (endDist - startDist);
+                    const endDist = s.departSpline.totalLength + 60;
+                    const dist = eased * endDist;
 
                     const centerSample = s.departSpline.sampleAtDist(dist);
                     sleighSample = s.departSpline.sampleAtDist(
@@ -1411,10 +1387,25 @@ export function ChristmasBackdrop() {
 
                     s.cx = centerSample.x;
                     s.y = centerSample.y;
-                    if (Math.abs(centerSample.dx) > 0.25) {
-                        s.dir = centerSample.dx >= 0 ? 1 : -1;
-                    }
                     bobScale = clamp(u * 2.6, 0, 1);
+
+                    if (
+                        s.dir === 1 &&
+                        !s.skyGiftDropped &&
+                        u >= s.dropTriggerRatio &&
+                        u < 0.72 &&
+                        s.cx > 80 &&
+                        s.cx < width - 80
+                    ) {
+                        s.skyGiftDropped = true;
+                        giftDrops.push({
+                            x: s.cx,
+                            y: s.y + 10 * PIXEL,
+                            age: 0,
+                            phase: Math.random() * Math.PI * 2,
+                            isRed: Math.random() < 0.5,
+                        });
+                    }
 
                     if (u >= 1) {
                         pathFinished = true;
@@ -1433,16 +1424,28 @@ export function ChristmasBackdrop() {
                 const leadCy =
                     leadSample.y + 6.5 * PIXEL + bob + (gallopToggle ? PIXEL : 0);
 
-                const sleighPose = computePartPose(sleighSample.dx, sleighSample.dy);
-                const rearPose = computePartPose(rearSample.dx, rearSample.dy);
-                const leadPose = computePartPose(leadSample.dx, leadSample.dy);
+                const sleighPose = computePartPose(
+                    sleighSample.dx,
+                    sleighSample.dy,
+                    s.dir
+                );
+                const rearPose = computePartPose(
+                    rearSample.dx,
+                    rearSample.dy,
+                    s.dir
+                );
+                const leadPose = computePartPose(
+                    leadSample.dx,
+                    leadSample.dy,
+                    s.dir
+                );
 
                 const reinStart = toWorldAnchor(
                     sleighSample.x,
                     sleighCy,
                     12 * PIXEL,
                     -1 * PIXEL,
-                    sleighPose.drawSx,
+                    s.dir,
                     sleighPose.tilt
                 );
                 const reinMid = toWorldAnchor(
@@ -1450,7 +1453,7 @@ export function ChristmasBackdrop() {
                     rearCy,
                     1.5 * PIXEL,
                     -1.5 * PIXEL,
-                    rearPose.drawSx,
+                    s.dir,
                     rearPose.tilt
                 );
                 const reinEnd = toWorldAnchor(
@@ -1458,7 +1461,7 @@ export function ChristmasBackdrop() {
                     leadCy,
                     1.5 * PIXEL,
                     -1.5 * PIXEL,
-                    leadPose.drawSx,
+                    s.dir,
                     leadPose.tilt
                 );
 
@@ -1466,30 +1469,30 @@ export function ChristmasBackdrop() {
                 drawPixelLine(skyCtx, reinStart.x, reinStart.y, reinMid.x, reinMid.y);
                 drawPixelLine(skyCtx, reinMid.x, reinMid.y, reinEnd.x, reinEnd.y);
 
-                drawBankedSprite(
+                drawOrientedSprite(
                     skyCtx,
                     SLEIGH_SPRITE,
                     sleighSample.x,
                     sleighCy,
-                    sleighPose.drawSx,
+                    sleighPose.flipX,
                     sleighPose.tilt,
                     0.94
                 );
-                drawBankedSprite(
+                drawOrientedSprite(
                     skyCtx,
                     gallopToggle ? REINDEER_REAR_A : REINDEER_REAR_B,
                     rearSample.x,
                     rearCy,
-                    rearPose.drawSx,
+                    rearPose.flipX,
                     rearPose.tilt,
                     0.94
                 );
-                drawBankedSprite(
+                drawOrientedSprite(
                     skyCtx,
                     gallopToggle ? REINDEER_FRAME_A : REINDEER_FRAME_B,
                     leadSample.x,
                     leadCy,
-                    leadPose.drawSx,
+                    leadPose.flipX,
                     leadPose.tilt,
                     0.98
                 );
@@ -1501,14 +1504,14 @@ export function ChristmasBackdrop() {
                         sleighCy,
                         -11 * PIXEL,
                         5 * PIXEL,
-                        sleighPose.drawSx,
+                        s.dir,
                         sleighPose.tilt
                     );
                     const trailColors = ["#ef4444", "#60a5fa", "#bae6fd"];
                     skySparkles.push({
                         x: Math.round(wake.x / PIXEL) * PIXEL,
                         y: Math.round((wake.y + (Math.random() - 0.5) * 6) / PIXEL) * PIXEL,
-                        vx: -Math.sign(sleighPose.drawSx || 1) * (0.25 + Math.random() * 0.4),
+                        vx: -s.dir * (0.25 + Math.random() * 0.4),
                         vy: 0.25 + Math.random() * 0.45,
                         life: 0,
                         maxLife: 32 + Math.random() * 20,
@@ -1979,7 +1982,7 @@ export function ChristmasBackdrop() {
             window.removeEventListener("pointerdown", handleUserGesture);
             window.removeEventListener("keydown", handleUserGesture);
         };
-    }, []);
+    }, [effectsEnabled]);
 
     return (
         <>
@@ -1997,17 +2000,19 @@ export function ChristmasBackdrop() {
             </motion.div>
 
             {/* Bottom uneven snowbank, directional dust, and broom overlay */}
-            <motion.div
-                key="christmas-bank-fx"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.45 }}
-                aria-hidden="true"
-                className="hidden md:block fixed inset-0 z-30 pointer-events-none overflow-hidden"
-            >
-                <canvas ref={bankCanvasRef} className="fixed inset-0 pointer-events-none" />
-            </motion.div>
+            {effectsEnabled && (
+                <motion.div
+                    key="christmas-bank-fx"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.45 }}
+                    aria-hidden="true"
+                    className="hidden md:block fixed inset-0 z-30 pointer-events-none overflow-hidden"
+                >
+                    <canvas ref={bankCanvasRef} className="fixed inset-0 pointer-events-none" />
+                </motion.div>
+            )}
         </>
     );
 }
