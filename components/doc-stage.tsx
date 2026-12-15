@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useNav } from "@/lib/nav-context";
+import { IssueFooter } from "@/components/issue-footer";
 import { cn } from "@/lib/utils";
 
 export interface NeighborInfo {
@@ -50,8 +51,9 @@ export function DocStage({
 
     const [hoveredEdge, setHoveredEdge] = useState<"left" | "right" | null>(null);
     const [focusedEdge, setFocusedEdge] = useState<"left" | "right" | null>(null);
+    const [isSliderViewport, setIsSliderViewport] = useState(false);
 
-    // Mobile horizontal pull tracking
+    // Mobile horizontal pull tracking (strictly <= 400px viewport)
     const dragX = useMotionValue(0);
     const touchRef = useRef<{
         startX: number;
@@ -120,6 +122,22 @@ export function DocStage({
     }, [prev, next, router]);
 
     useEffect(() => {
+        const media = window.matchMedia("(max-width: 400px)");
+        setIsSliderViewport(media.matches);
+
+        const handleChange = (e: MediaQueryListEvent) => {
+            setIsSliderViewport(e.matches);
+            if (!e.matches) {
+                touchRef.current = null;
+                dragX.set(0);
+            }
+        };
+
+        media.addEventListener("change", handleChange);
+        return () => media.removeEventListener("change", handleChange);
+    }, [dragX]);
+
+    useEffect(() => {
         dragX.set(0);
     }, [slugKey, dragX]);
 
@@ -160,6 +178,10 @@ export function DocStage({
     }, [prev, next, navigateTo]);
 
     const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+        if (!isSliderViewport || window.innerWidth > 400) {
+            touchRef.current = null;
+            return;
+        }
         if (e.touches.length !== 1) return;
 
         // Allow native horizontal scrolling inside wide code blocks or tables
@@ -179,6 +201,7 @@ export function DocStage({
     };
 
     const handleTouchMove = (e: TouchEvent<HTMLDivElement>) => {
+        if (!isSliderViewport || window.innerWidth > 400) return;
         const state = touchRef.current;
         if (!state || e.touches.length !== 1) return;
 
@@ -208,6 +231,10 @@ export function DocStage({
     const handleTouchEnd = () => {
         const state = touchRef.current;
         touchRef.current = null;
+        if (!isSliderViewport || window.innerWidth > 400) {
+            dragX.set(0);
+            return;
+        }
         if (!state || state.locked !== "x") {
             animate(dragX, 0, { type: "spring", stiffness: 360, damping: 32 });
             return;
@@ -320,9 +347,9 @@ export function DocStage({
                 </motion.button>
             </div>
 
-            {/* Mobile Side Peek Arrow + Pull-Only Circular Progress Ring */}
+            {/* Mobile Side Peek Arrow + Pull-Only Circular Progress Ring (<= 400px only) */}
             {prev && (
-                <div className="md:hidden fixed -left-2 top-1/2 -translate-y-1/2 z-30 pointer-events-none">
+                <div className="min-[401px]:hidden fixed -left-2 top-1/2 -translate-y-1/2 z-30 pointer-events-none">
                     <motion.button
                         type="button"
                         onClick={() => navigateTo(prev, -1)}
@@ -372,7 +399,7 @@ export function DocStage({
             )}
 
             {next && (
-                <div className="md:hidden fixed -right-2 top-1/2 -translate-y-1/2 z-30 pointer-events-none">
+                <div className="min-[401px]:hidden fixed -right-2 top-1/2 -translate-y-1/2 z-30 pointer-events-none">
                     <motion.button
                         type="button"
                         onClick={() => navigateTo(next, 1)}
@@ -421,17 +448,17 @@ export function DocStage({
                 </div>
             )}
 
-            {/* Reading Canvas (Desktop centered / Mobile minimal carousel peek) */}
+            {/* Reading Canvas (Desktop centered / <= 400px mobile carousel peek) */}
             <div
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
                 onTouchCancel={handleTouchEnd}
-                className="overflow-x-clip md:overflow-visible px-5 md:px-16 lg:px-10 py-4 md:py-10 touch-pan-y"
+                className="overflow-x-clip min-[401px]:overflow-visible px-5 min-[401px]:px-6 md:px-16 lg:px-10 py-4 min-[401px]:py-6 md:py-10 max-[400px]:touch-pan-y"
             >
                 <div className="max-w-[var(--content-max-width)] mx-auto relative transition-[max-width] duration-200">
                     <motion.div style={{ x: dragX }} className="relative">
-                        {/* Mobile Left Peeking Card */}
+                        {/* Mobile Left Peeking Card (<= 400px only) */}
                         {prev && (
                             <div
                                 role="button"
@@ -444,11 +471,11 @@ export function DocStage({
                                     }
                                 }}
                                 aria-label={`Previous: ${prev.title}`}
-                                className="md:hidden absolute top-0 bottom-0 right-[calc(100%+5px)] w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] active:opacity-95 transition-opacity cursor-pointer"
+                                className="min-[401px]:hidden absolute top-0 bottom-0 right-[calc(100%+5px)] w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] active:opacity-95 transition-opacity cursor-pointer"
                             />
                         )}
 
-                        {/* Mobile Right Peeking Card */}
+                        {/* Mobile Right Peeking Card (<= 400px only) */}
                         {next && (
                             <div
                                 role="button"
@@ -461,7 +488,7 @@ export function DocStage({
                                     }
                                 }}
                                 aria-label={`Next: ${next.title}`}
-                                className="md:hidden absolute top-0 bottom-0 left-[calc(100%+5px)] w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] active:opacity-95 transition-opacity cursor-pointer"
+                                className="min-[401px]:hidden absolute top-0 bottom-0 left-[calc(100%+5px)] w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] active:opacity-95 transition-opacity cursor-pointer"
                             />
                         )}
 
@@ -474,7 +501,7 @@ export function DocStage({
                             className={cn(
                                 "doc-content min-w-0",
                                 "rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] px-4 py-6",
-                                "md:rounded-none md:border-0 md:bg-transparent md:px-0 md:py-0"
+                                "min-[401px]:rounded-none min-[401px]:border-0 min-[401px]:bg-transparent min-[401px]:px-0 min-[401px]:py-0"
                             )}
                         >
                             {/* Minimal Topic Meta Header */}
@@ -499,6 +526,8 @@ export function DocStage({
                             <hr className="my-7 border-0 border-t border-[var(--border-hairline)]" />
 
                             {children}
+
+                            <IssueFooter />
                         </motion.article>
                     </motion.div>
                 </div>

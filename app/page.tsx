@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { navigation, getModuleFirstHref } from "@/lib/navigation";
+import { IssueFooter } from "@/components/issue-footer";
 
 const moduleDescriptions: Record<string, string> = {
     "Bubble Tea": "Terminal UIs in Go with the Elm Architecture",
@@ -93,6 +94,8 @@ export default function HomePage() {
                     ))}
                 </div>
             </section>
+
+            <IssueFooter />
         </div>
     );
 }

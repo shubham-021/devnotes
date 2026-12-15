@@ -481,7 +481,7 @@ export function SettingsButton() {
                             </button>
                             {!isMobile && (
                                 <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
-                                    ⌘, · Esc
+                                    Press ⌘, to toggle · Esc to close
                                 </span>
                             )}
                         </div>
