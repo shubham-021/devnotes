@@ -96,6 +96,27 @@
   --border-strong: rgba(140, 172, 238, 0.24);
 }
 
+/* Christmas (Dark Winter Night — shade of black with subtle blue/red mood) */
+:root[data-ambience="christmas"] {
+  --bg-surface: #050508;
+  --bg-header-solid: #050508;
+  --bg-elevated: #0b0b11;
+  --surface-card: #08080d;
+  --surface-subtle: rgba(255, 255, 255, 0.045);
+  --surface-active: rgba(147, 197, 253, 0.1);
+  --surface-code: #09090e;
+  --text-primary: #f1f2f6;
+  --text-secondary: #cbcdd9;
+  --text-muted: #7f8396;
+  --border-hairline: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(147, 197, 253, 0.24);
+}
+
+html.christmas-broom-active,
+html.christmas-broom-active * {
+  cursor: none !important;
+}
+
 :root[data-theme="dark"] {
   @import "highlight.js/styles/github-dark.css";
 }
@@ -284,4 +305,52 @@ html.preload-modules-collapsed #module-strip-shell {
 
 .annotation-scroll {
   scrollbar-width: thin;
+}
+
+.settings-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--text-primary) 0%,
+    var(--text-primary) var(--range-pct, 50%),
+    var(--surface-active) var(--range-pct, 50%),
+    var(--surface-active) 100%
+  );
+  outline: none;
+}
+
+.settings-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: var(--bg-elevated);
+  border: 2px solid var(--text-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.12s ease;
+}
+
+.settings-range:hover::-webkit-slider-thumb,
+.settings-range:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.settings-range::-moz-range-track {
+  height: 5px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.settings-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: var(--bg-elevated);
+  border: 2px solid var(--text-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.12s ease;
 }

@@ -15,7 +15,8 @@ export type AmbienceMode =
     | "system"
     | "rainy"
     | "sunny"
-    | "thunderstorm";
+    | "thunderstorm"
+    | "christmas";
 
 export type ResolvedAmbience = Exclude<AmbienceMode, "system">;
 export type Theme = "light" | "dark";
@@ -28,6 +29,18 @@ interface ThemeContextType {
     toggleTheme: () => void;
     ambientEffects: boolean;
     setAmbientEffects: (enabled: boolean) => void;
+    santaEnabled: boolean;
+    setSantaEnabled: (enabled: boolean) => void;
+    bellsEnabled: boolean;
+    setBellsEnabled: (enabled: boolean) => void;
+    snowFallingEnabled: boolean;
+    setSnowFallingEnabled: (enabled: boolean) => void;
+    snowHeight: number;
+    setSnowHeight: (height: number) => void;
+    snowSpread: number;
+    setSnowSpread: (spread: number) => void;
+    santaPreviewNonce: number;
+    triggerSantaPreview: () => void;
     isMobile: boolean;
     isLoaded: boolean;
 }
@@ -37,6 +50,20 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 const AMBIENCE_STORAGE_KEY = "devnotes-ambience";
 const LEGACY_THEME_STORAGE_KEY = "devnotes-theme";
 const EFFECTS_STORAGE_KEY = "devnotes-ambient-effects";
+const SANTA_STORAGE_KEY = "devnotes-christmas-santa";
+const BELLS_STORAGE_KEY = "devnotes-christmas-bells";
+const SNOW_FALLING_STORAGE_KEY = "devnotes-christmas-snow-falling";
+const LEGACY_SNOW_COLLECTION_KEY = "devnotes-christmas-snow-collection";
+const SNOW_HEIGHT_STORAGE_KEY = "devnotes-christmas-snow-height";
+const SNOW_SPREAD_STORAGE_KEY = "devnotes-christmas-snow-spread";
+
+export const DEFAULT_SNOW_HEIGHT = 54;
+export const MAX_SNOW_HEIGHT = 90;
+export const DEFAULT_SNOW_SPREAD = 100;
+
+function clampInt(val: number, min: number, max: number) {
+    return Math.round(Math.max(min, Math.min(max, val)));
+}
 
 const VALID_MODES = new Set<AmbienceMode>([
     "dark",
@@ -45,6 +72,7 @@ const VALID_MODES = new Set<AmbienceMode>([
     "rainy",
     "sunny",
     "thunderstorm",
+    "christmas",
 ]);
 
 function resolvePolarity(mode: ResolvedAmbience): Theme {
@@ -57,10 +85,24 @@ function clampForMobile(mode: ResolvedAmbience): "light" | "dark" {
     return resolvePolarity(mode);
 }
 
+function persistStorage(key: string, value: string) {
+    try {
+        localStorage.setItem(key, value);
+    } catch {
+        // Ignore storage restrictions
+    }
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
     const [ambience, setAmbienceState] = useState<AmbienceMode>("system");
     const [systemDark, setSystemDark] = useState(true);
     const [ambientEffects, setAmbientEffectsState] = useState(true);
+    const [santaEnabled, setSantaEnabledState] = useState(true);
+    const [bellsEnabled, setBellsEnabledState] = useState(true);
+    const [snowFallingEnabled, setSnowFallingEnabledState] = useState(true);
+    const [snowHeight, setSnowHeightState] = useState(DEFAULT_SNOW_HEIGHT);
+    const [snowSpread, setSnowSpreadState] = useState(DEFAULT_SNOW_SPREAD);
+    const [santaPreviewNonce, setSantaPreviewNonce] = useState(0);
     const [isMobile, setIsMobile] = useState(false);
     const [isLoaded, setIsLoaded] = useState(false);
 
@@ -92,9 +134,33 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
                 }
             }
 
-            const savedEffects = localStorage.getItem(EFFECTS_STORAGE_KEY);
-            if (savedEffects === "false") {
+            if (localStorage.getItem(EFFECTS_STORAGE_KEY) === "false") {
                 setAmbientEffectsState(false);
+            }
+            if (localStorage.getItem(SANTA_STORAGE_KEY) === "false") {
+                setSantaEnabledState(false);
+            }
+            if (localStorage.getItem(BELLS_STORAGE_KEY) === "false") {
+                setBellsEnabledState(false);
+            }
+            if (localStorage.getItem(SNOW_FALLING_STORAGE_KEY) === "false") {
+                setSnowFallingEnabledState(false);
+            }
+            const savedHeight = localStorage.getItem(SNOW_HEIGHT_STORAGE_KEY);
+            if (savedHeight !== null) {
+                const parsed = Number(savedHeight);
+                if (Number.isFinite(parsed)) {
+                    setSnowHeightState(clampInt(parsed, 0, MAX_SNOW_HEIGHT));
+                }
+            } else if (localStorage.getItem(LEGACY_SNOW_COLLECTION_KEY) === "false") {
+                setSnowHeightState(0);
+            }
+            const savedSpread = localStorage.getItem(SNOW_SPREAD_STORAGE_KEY);
+            if (savedSpread !== null) {
+                const parsed = Number(savedSpread);
+                if (Number.isFinite(parsed)) {
+                    setSnowSpreadState(clampInt(parsed, 0, 100));
+                }
             }
         } catch {
             // Ignore storage restrictions
@@ -125,20 +191,43 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     const setAmbience = useCallback((mode: AmbienceMode) => {
         setAmbienceState(mode);
-        try {
-            localStorage.setItem(AMBIENCE_STORAGE_KEY, mode);
-        } catch {
-            // Ignore storage restrictions
-        }
+        persistStorage(AMBIENCE_STORAGE_KEY, mode);
     }, []);
 
     const setAmbientEffects = useCallback((enabled: boolean) => {
         setAmbientEffectsState(enabled);
-        try {
-            localStorage.setItem(EFFECTS_STORAGE_KEY, String(enabled));
-        } catch {
-            // Ignore storage restrictions
-        }
+        persistStorage(EFFECTS_STORAGE_KEY, String(enabled));
+    }, []);
+
+    const setSantaEnabled = useCallback((enabled: boolean) => {
+        setSantaEnabledState(enabled);
+        persistStorage(SANTA_STORAGE_KEY, String(enabled));
+    }, []);
+
+    const setBellsEnabled = useCallback((enabled: boolean) => {
+        setBellsEnabledState(enabled);
+        persistStorage(BELLS_STORAGE_KEY, String(enabled));
+    }, []);
+
+    const setSnowFallingEnabled = useCallback((enabled: boolean) => {
+        setSnowFallingEnabledState(enabled);
+        persistStorage(SNOW_FALLING_STORAGE_KEY, String(enabled));
+    }, []);
+
+    const setSnowHeight = useCallback((height: number) => {
+        const clamped = clampInt(height, 0, MAX_SNOW_HEIGHT);
+        setSnowHeightState(clamped);
+        persistStorage(SNOW_HEIGHT_STORAGE_KEY, String(clamped));
+    }, []);
+
+    const setSnowSpread = useCallback((spread: number) => {
+        const clamped = clampInt(spread, 0, 100);
+        setSnowSpreadState(clamped);
+        persistStorage(SNOW_SPREAD_STORAGE_KEY, String(clamped));
+    }, []);
+
+    const triggerSantaPreview = useCallback(() => {
+        setSantaPreviewNonce((n) => n + 1);
     }, []);
 
     const toggleTheme = useCallback(() => {
@@ -155,6 +244,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
                 toggleTheme,
                 ambientEffects,
                 setAmbientEffects,
+                santaEnabled,
+                setSantaEnabled,
+                bellsEnabled,
+                setBellsEnabled,
+                snowFallingEnabled,
+                setSnowFallingEnabled,
+                snowHeight,
+                setSnowHeight,
+                snowSpread,
+                setSnowSpread,
+                santaPreviewNonce,
+                triggerSantaPreview,
                 isMobile,
                 isLoaded,
             }}

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { useTheme } from "@/lib/theme-context";
+import { ChristmasBackdrop } from "@/components/christmas-backdrop";
 
 interface RainDrop {
     x: number;
@@ -288,96 +289,100 @@ export function AmbienceBackdrop() {
     }
 
     return (
-        <div
-            aria-hidden="true"
-            className="hidden md:block fixed inset-0 z-0 pointer-events-none overflow-hidden"
-        >
-            <AnimatePresence mode="wait">
-                {resolvedAmbience === "rainy" && (
-                    <motion.div
-                        key="rainy-fx"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.45 }}
-                        className="absolute inset-0"
-                    >
-                        {/* Overcast rainy sky light gradient */}
-                        <div
-                            className="absolute inset-0"
-                            style={{
-                                background:
-                                    "radial-gradient(ellipse 90% 48% at 50% 0%, rgba(255, 255, 255, 0.34), rgba(145, 178, 210, 0.14) 55%, transparent 80%)",
-                            }}
-                        />
-                        <RainAndStormCanvas storm={false} />
-                    </motion.div>
-                )}
-
-                {resolvedAmbience === "thunderstorm" && (
-                    <motion.div
-                        key="storm-fx"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.45 }}
-                        className="absolute inset-0"
-                    >
-                        {/* Heavy cloud darkness with faint blue light filtering through */}
+        <>
+            <div
+                aria-hidden="true"
+                className="hidden md:block fixed inset-0 z-0 pointer-events-none overflow-hidden"
+            >
+                <AnimatePresence mode="wait">
+                    {resolvedAmbience === "rainy" && (
                         <motion.div
-                            animate={{
-                                opacity: [0.8, 1, 0.85, 0.8],
-                            }}
-                            transition={{
-                                duration: 14,
-                                repeat: Infinity,
-                                ease: "easeInOut",
-                            }}
+                            key="rainy-fx"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.45 }}
                             className="absolute inset-0"
-                            style={{
-                                background:
-                                    "radial-gradient(ellipse 75% 42% at 32% 0%, rgba(44, 74, 146, 0.2), transparent 70%), radial-gradient(ellipse 65% 38% at 76% 4%, rgba(72, 108, 186, 0.13), transparent 72%)",
-                            }}
-                        />
-                        <RainAndStormCanvas storm={true} />
-                    </motion.div>
-                )}
+                        >
+                            {/* Overcast rainy sky light gradient */}
+                            <div
+                                className="absolute inset-0"
+                                style={{
+                                    background:
+                                        "radial-gradient(ellipse 90% 48% at 50% 0%, rgba(255, 255, 255, 0.34), rgba(145, 178, 210, 0.14) 55%, transparent 80%)",
+                                }}
+                            />
+                            <RainAndStormCanvas storm={false} />
+                        </motion.div>
+                    )}
 
-                {resolvedAmbience === "sunny" && (
-                    <motion.div
-                        key="sunny-fx"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.55 }}
-                        className="absolute inset-0"
-                    >
+                    {resolvedAmbience === "thunderstorm" && (
                         <motion.div
-                            animate={{
-                                scale: [1, 1.07, 1],
-                                opacity: [0.78, 1, 0.78],
-                            }}
-                            transition={{
-                                duration: 11,
-                                repeat: Infinity,
-                                ease: "easeInOut",
-                            }}
-                            className="absolute -top-28 -right-24 w-[620px] h-[520px] rounded-full"
-                            style={{
-                                background:
-                                    "radial-gradient(circle, rgba(245, 198, 102, 0.16) 0%, rgba(252, 224, 152, 0.08) 42%, transparent 72%)",
-                            }}
-                        />
-                        <div
+                            key="storm-fx"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.45 }}
                             className="absolute inset-0"
-                            style={{
-                                background:
-                                    "linear-gradient(125deg, rgba(255, 228, 168, 0.05) 0%, transparent 48%)",
-                            }}
-                        />
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </div>
+                        >
+                            {/* Heavy cloud darkness with faint blue light filtering through */}
+                            <motion.div
+                                animate={{
+                                    opacity: [0.8, 1, 0.85, 0.8],
+                                }}
+                                transition={{
+                                    duration: 14,
+                                    repeat: Infinity,
+                                    ease: "easeInOut",
+                                }}
+                                className="absolute inset-0"
+                                style={{
+                                    background:
+                                        "radial-gradient(ellipse 75% 42% at 32% 0%, rgba(44, 74, 146, 0.2), transparent 70%), radial-gradient(ellipse 65% 38% at 76% 4%, rgba(72, 108, 186, 0.13), transparent 72%)",
+                                }}
+                            />
+                            <RainAndStormCanvas storm={true} />
+                        </motion.div>
+                    )}
+
+                    {resolvedAmbience === "sunny" && (
+                        <motion.div
+                            key="sunny-fx"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.55 }}
+                            className="absolute inset-0"
+                        >
+                            <motion.div
+                                animate={{
+                                    scale: [1, 1.07, 1],
+                                    opacity: [0.78, 1, 0.78],
+                                }}
+                                transition={{
+                                    duration: 11,
+                                    repeat: Infinity,
+                                    ease: "easeInOut",
+                                }}
+                                className="absolute -top-28 -right-24 w-[620px] h-[520px] rounded-full"
+                                style={{
+                                    background:
+                                        "radial-gradient(circle, rgba(245, 198, 102, 0.16) 0%, rgba(252, 224, 152, 0.08) 42%, transparent 72%)",
+                                }}
+                            />
+                            <div
+                                className="absolute inset-0"
+                                style={{
+                                    background:
+                                        "linear-gradient(125deg, rgba(255, 228, 168, 0.05) 0%, transparent 48%)",
+                                }}
+                            />
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </div>
+
+            {resolvedAmbience === "christmas" && <ChristmasBackdrop />}
+        </>
     );
 }

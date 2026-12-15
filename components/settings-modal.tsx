@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, LayoutGroup } from "motion/react";
 import {
@@ -12,11 +12,20 @@ import {
     CloudRain,
     SunDim,
     CloudLightning,
+    Snowflake,
+    Eye,
     Search,
     Check,
     RotateCcw,
 } from "lucide-react";
-import { useTheme, type AmbienceMode } from "@/lib/theme-context";
+import {
+    useTheme,
+    DEFAULT_SNOW_HEIGHT,
+    DEFAULT_SNOW_SPREAD,
+    MAX_SNOW_HEIGHT,
+    type AmbienceMode,
+} from "@/lib/theme-context";
+import { unlockChristmasAudio } from "@/lib/christmas-audio";
 import { useFont, fontOptions } from "@/lib/font-context";
 import {
     useView,
@@ -53,6 +62,13 @@ const AMBIENCE_OPTIONS: {
         icon: CloudLightning,
         mobile: false,
     },
+    {
+        value: "christmas",
+        label: "Christmas",
+        swatch: "linear-gradient(135deg, #ef4444 50%, #3b82f6 50%)",
+        icon: Snowflake,
+        mobile: false,
+    },
 ];
 
 const WIDTH_OPTIONS: { value: ReadingWidth; label: string; hint: string }[] = [
@@ -69,14 +85,168 @@ const LINE_HEIGHT_OPTIONS: { value: LineHeightOption; label: string }[] = [
     { value: "relaxed", label: "Relaxed" },
 ];
 
+function ToggleSwitch({
+    label,
+    checked,
+    onToggle,
+    className,
+}: {
+    label: string;
+    checked: boolean;
+    onToggle: () => void;
+    className?: string;
+}) {
+    return (
+        <button
+            type="button"
+            role="switch"
+            aria-checked={checked}
+            onClick={onToggle}
+            className={cn(
+                "inline-flex items-center gap-2 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer",
+                className
+            )}
+        >
+            <span className="truncate">{label}</span>
+            <span
+                className={cn(
+                    "w-7 h-4 rounded-full p-0.5 transition-colors flex items-center shrink-0",
+                    checked
+                        ? "bg-[var(--text-primary)] justify-end"
+                        : "bg-[var(--surface-active)] justify-start"
+                )}
+            >
+                <motion.span
+                    layout
+                    transition={SPRING}
+                    className={cn(
+                        "w-3 h-3 rounded-full",
+                        checked ? "bg-[var(--bg-surface)]" : "bg-[var(--text-muted)]"
+                    )}
+                />
+            </span>
+        </button>
+    );
+}
+
+const WIDTH_PX: Record<ReadingWidth, number> = {
+    narrow: 640,
+    standard: 768,
+    wide: 920,
+};
+
+function SliderControl({
+    id,
+    label,
+    value,
+    min,
+    max,
+    step = 1,
+    displayValue,
+    markerPercent,
+    actionLabel,
+    onAction,
+    isActionActive = false,
+    muted = false,
+    onChange,
+}: {
+    id: string;
+    label: string;
+    value: number;
+    min: number;
+    max: number;
+    step?: number;
+    displayValue: string;
+    markerPercent?: number | null;
+    actionLabel?: string;
+    onAction?: () => void;
+    isActionActive?: boolean;
+    muted?: boolean;
+    onChange: (value: number) => void;
+}) {
+    const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
+
+    return (
+        <div className={cn("space-y-1.5 transition-opacity", muted && "opacity-50")}>
+            <div className="flex items-center justify-between gap-2 min-w-0">
+                <label
+                    htmlFor={id}
+                    className="text-[11px] text-[var(--text-muted)] truncate"
+                >
+                    {label}
+                </label>
+                <div className="flex items-center gap-1.5 shrink-0">
+                    {actionLabel && onAction && (
+                        <button
+                            type="button"
+                            onClick={onAction}
+                            className={cn(
+                                "px-1.5 py-0.5 rounded border text-[9.5px] font-mono transition-colors cursor-pointer",
+                                isActionActive
+                                    ? "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                                    : "border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                            )}
+                        >
+                            {actionLabel}
+                        </button>
+                    )}
+                    <span className="font-mono text-[10.5px] tabular-nums text-[var(--text-secondary)]">
+                        {displayValue}
+                    </span>
+                </div>
+            </div>
+            <div className="relative flex items-center h-4">
+                {markerPercent != null && markerPercent > 0 && markerPercent < 100 && (
+                    <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[1.5px] h-2.5 rounded-full bg-[var(--text-muted)]/60 z-0"
+                        style={{
+                            left: `calc(${markerPercent}% + ${(50 - markerPercent) * 0.12}px)`,
+                        }}
+                    />
+                )}
+                <input
+                    id={id}
+                    type="range"
+                    min={min}
+                    max={max}
+                    step={step}
+                    value={value}
+                    onChange={(e) => onChange(Number(e.target.value))}
+                    className="settings-range relative z-10 w-full cursor-pointer"
+                    style={{ "--range-pct": `${pct}%` } as CSSProperties}
+                />
+            </div>
+        </div>
+    );
+}
+
 export function SettingsButton() {
     const [isOpen, setIsOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
     const [fontSearch, setFontSearch] = useState("");
+    const [viewportWidth, setViewportWidth] = useState(0);
     const searchRef = useRef<HTMLInputElement>(null);
 
-    const { ambience, theme, setAmbience, ambientEffects, setAmbientEffects, isMobile } =
-        useTheme();
+    const {
+        ambience,
+        theme,
+        setAmbience,
+        ambientEffects,
+        setAmbientEffects,
+        santaEnabled,
+        setSantaEnabled,
+        bellsEnabled,
+        setBellsEnabled,
+        snowFallingEnabled,
+        setSnowFallingEnabled,
+        snowHeight,
+        setSnowHeight,
+        snowSpread,
+        setSnowSpread,
+        triggerSantaPreview,
+        isMobile,
+    } = useTheme();
     const { selectedFont, setSelectedFont } = useFont();
     const {
         readingWidth,
@@ -90,6 +260,10 @@ export function SettingsButton() {
 
     useEffect(() => {
         setMounted(true);
+        const updateWidth = () => setViewportWidth(window.innerWidth);
+        updateWidth();
+        window.addEventListener("resize", updateWidth);
+        return () => window.removeEventListener("resize", updateWidth);
     }, []);
 
     useEffect(() => {
@@ -128,10 +302,27 @@ export function SettingsButton() {
             : theme
         : ambience;
 
+    const contentWidthPx = WIDTH_PX[readingWidth];
+    const contentSkirtPct =
+        viewportWidth > contentWidthPx + 24
+            ? Math.max(
+                  1,
+                  Math.min(
+                      99,
+                      Math.round(((viewportWidth - contentWidthPx) / viewportWidth) * 100)
+                  )
+              )
+            : null;
+
     const handleReset = () => {
         if (!isMobile) {
             resetViewSettings();
             setAmbientEffects(true);
+            setSantaEnabled(true);
+            setBellsEnabled(true);
+            setSnowFallingEnabled(true);
+            setSnowHeight(DEFAULT_SNOW_HEIGHT);
+            setSnowSpread(DEFAULT_SNOW_SPREAD);
         }
         setAmbience("system");
         setSelectedFont(fontOptions[0]);
@@ -161,7 +352,7 @@ export function SettingsButton() {
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.96, y: 8 }}
                         transition={SPRING}
-                        className="relative w-[min(460px,calc(100vw-24px))] max-h-[min(660px,85vh)] flex flex-col rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-2xl overflow-hidden"
+                        className="relative w-[min(560px,calc(100vw-24px))] max-h-[min(720px,88vh)] flex flex-col rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-2xl overflow-hidden"
                     >
                         {/* Header */}
                         <div className="px-5 py-3.5 border-b border-[var(--border-hairline)] flex items-center justify-between">
@@ -194,36 +385,13 @@ export function SettingsButton() {
                                             {isMobile ? "Mode" : "Ambience"}
                                         </span>
                                         {!isMobile && (
-                                            <button
-                                                type="button"
-                                                role="switch"
-                                                aria-checked={ambientEffects}
-                                                onClick={() =>
+                                            <ToggleSwitch
+                                                label="Visual mood"
+                                                checked={ambientEffects}
+                                                onToggle={() =>
                                                     setAmbientEffects(!ambientEffects)
                                                 }
-                                                className="inline-flex items-center gap-2 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-                                            >
-                                                <span>Visual mood</span>
-                                                <span
-                                                    className={cn(
-                                                        "w-7 h-4 rounded-full p-0.5 transition-colors flex items-center",
-                                                        ambientEffects
-                                                            ? "bg-[var(--text-primary)] justify-end"
-                                                            : "bg-[var(--surface-active)] justify-start"
-                                                    )}
-                                                >
-                                                    <motion.span
-                                                        layout
-                                                        transition={SPRING}
-                                                        className={cn(
-                                                            "w-3 h-3 rounded-full",
-                                                            ambientEffects
-                                                                ? "bg-[var(--bg-surface)]"
-                                                                : "bg-[var(--text-muted)]"
-                                                        )}
-                                                    />
-                                                </span>
-                                            </button>
+                                            />
                                         )}
                                     </div>
 
@@ -236,7 +404,12 @@ export function SettingsButton() {
                                                     key={opt.value}
                                                     type="button"
                                                     whileTap={{ scale: 0.97 }}
-                                                    onClick={() => setAmbience(opt.value)}
+                                                    onClick={() => {
+                                                        if (opt.value === "christmas") {
+                                                            unlockChristmasAudio();
+                                                        }
+                                                        setAmbience(opt.value);
+                                                    }}
                                                     className={cn(
                                                         "relative flex items-center gap-2 px-2.5 py-2 rounded-lg border text-left transition-colors cursor-pointer",
                                                         isSelected
@@ -264,6 +437,116 @@ export function SettingsButton() {
                                             );
                                         })}
                                     </div>
+
+                                    {!isMobile && ambience === "christmas" && (
+                                        <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3.5 py-3 space-y-3">
+                                            <div className="grid grid-cols-3 gap-x-4 gap-y-2">
+                                                <ToggleSwitch
+                                                    label="Santa sleigh"
+                                                    checked={santaEnabled}
+                                                    onToggle={() =>
+                                                        setSantaEnabled(!santaEnabled)
+                                                    }
+                                                    className="w-full justify-between"
+                                                />
+                                                <ToggleSwitch
+                                                    label="Jingle bells"
+                                                    checked={bellsEnabled}
+                                                    onToggle={() => {
+                                                        const next = !bellsEnabled;
+                                                        if (next) unlockChristmasAudio();
+                                                        setBellsEnabled(next);
+                                                    }}
+                                                    className="w-full justify-between"
+                                                />
+                                                <ToggleSwitch
+                                                    label="Falling snow"
+                                                    checked={snowFallingEnabled}
+                                                    onToggle={() =>
+                                                        setSnowFallingEnabled(
+                                                            !snowFallingEnabled
+                                                        )
+                                                    }
+                                                    className="w-full justify-between"
+                                                />
+                                            </div>
+
+                                            <div className="pt-2.5 border-t border-[var(--border-hairline)] grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3">
+                                                <SliderControl
+                                                    id="christmas-snow-height"
+                                                    label="Snow height"
+                                                    value={snowHeight}
+                                                    min={0}
+                                                    max={MAX_SNOW_HEIGHT}
+                                                    step={3}
+                                                    displayValue={
+                                                        snowHeight === 0
+                                                            ? "Off"
+                                                            : `${snowHeight}px`
+                                                    }
+                                                    onChange={setSnowHeight}
+                                                />
+                                                <SliderControl
+                                                    id="christmas-snow-spread"
+                                                    label="Snow spread"
+                                                    value={snowSpread}
+                                                    min={0}
+                                                    max={100}
+                                                    step={1}
+                                                    displayValue={
+                                                        snowSpread === 0
+                                                            ? "Off"
+                                                            : snowSpread === 100
+                                                              ? "Full"
+                                                              : `${snowSpread}%`
+                                                    }
+                                                    markerPercent={contentSkirtPct}
+                                                    actionLabel={
+                                                        contentSkirtPct !== null
+                                                            ? "Content edge"
+                                                            : undefined
+                                                    }
+                                                    isActionActive={
+                                                        contentSkirtPct !== null &&
+                                                        snowSpread === contentSkirtPct
+                                                    }
+                                                    onAction={
+                                                        contentSkirtPct !== null
+                                                            ? () =>
+                                                                  setSnowSpread(
+                                                                      contentSkirtPct
+                                                                  )
+                                                            : undefined
+                                                    }
+                                                    muted={snowHeight === 0}
+                                                    onChange={setSnowSpread}
+                                                />
+                                            </div>
+
+                                            <div className="pt-2.5 border-t border-[var(--border-hairline)] flex items-center justify-between gap-3">
+                                                <span className="text-[11px] text-[var(--text-muted)]">
+                                                    Watch Santa pass and chime live
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    disabled={!ambientEffects}
+                                                    onClick={() => {
+                                                        unlockChristmasAudio();
+                                                        triggerSantaPreview();
+                                                    }}
+                                                    className={cn(
+                                                        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-medium transition-colors shrink-0",
+                                                        ambientEffects
+                                                            ? "border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
+                                                            : "border-[var(--border-hairline)] text-[var(--text-muted)] opacity-50 cursor-not-allowed"
+                                                    )}
+                                                >
+                                                    <Eye className="w-3.5 h-3.5" />
+                                                    <span>Preview sleigh</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
                                 </section>
 
                                 {/* Desktop-only Width & Font Manipulators */}
