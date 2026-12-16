@@ -4,3 +4,20 @@ description: Configuring terminal attributes with <termios.h> to disable local E
 ---
 
 <EditorStep id="01-turning-off-echo" />
+
+---
+
+### What We Did
+
+- Included `<termios.h>` and implemented `enableRawMode()`, reading the current terminal attributes with `tcgetattr(STDIN_FILENO, &raw)`, clearing the `ECHO` bit (`raw.c_lflag &= ~(ECHO)`), and writing the updated settings back with `tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw)`.
+- Added a loop in `main()` calling `read(STDIN_FILENO, &c, 1)` one byte at a time until `'q'` is read.
+
+### Why
+
+- By default, a UNIX terminal runs in **canonical (cooked) mode** with `ECHO` enabled: typed keys are printed back to the screen automatically and buffered until you press Enter. A text editor draws its own UI, so automatic terminal echo has to be disabled.
+- `struct termios` groups terminal behavior into four mode fields: `c_iflag` (input processing), `c_oflag` (output processing), `c_cflag` (hardware/character settings), and `c_lflag` (local behavior like line buffering, echo, and signals).
+- `ECHO` is a single bitflag (`0000...1000` in binary), so bitwise-NOT + bitwise-AND (`&= ~(ECHO)`) clears only that bit while leaving every other flag intact, and `TCSAFLUSH` waits for pending output and discards unread input before applying the change (unlike `TCSANOW` or `TCSADRAIN`).
+
+### Result
+
+Typed characters no longer show up on the screen, though input is still line-buffered until Enter because canonical mode is still active; typing `q` and pressing Enter exits the program (leaving `ECHO` off in the shell until reset, since restoration isn't wired up yet).

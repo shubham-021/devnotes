@@ -4,3 +4,21 @@ description: Introducing global struct editorConfig E, CTRL_KEY bitmasking, VT10
 ---
 
 <EditorStep id="04-screen-and-window-size" />
+
+---
+
+### What We Did
+
+- Replaced standalone `orig_termios` with global `struct editorConfig E` (`screenrows`, `screencols`, `orig_termios`), added `#define CTRL_KEY(k) ((k) & 0x1f)`, and split the code into `initEditor()`, `editorReadKey()`, `editorProcessKeypress()`, `editorDrawRows()`, and `editorRefreshScreen()`.
+- Added `getWindowSize()` using `<sys/ioctl.h>` (`ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws)`) to fetch terminal rows and columns.
+- Used VT100 escape sequences `\x1b[2J` and `\x1b[H` to clear the screen and home the cursor (including on `die()` and `Ctrl-Q` exit), and drew `~\r\n` for `E.screenrows` lines.
+
+### Why
+
+- Centralizing configuration in `E` keeps terminal size and attributes accessible across the editor, and `CTRL_KEY(k)` clears the upper 3 bits (`& 0x1f`) so lowercase `'a'`–`'z'` (`97`–`122`) map straight to Ctrl control bytes `1`–`26` (freeing plain `'q'` for typing while binding `Ctrl-Q` to quit).
+- `ioctl()` with `TIOCGWINSZ` asks the kernel driver for `struct winsize` (`ws_row`, `ws_col`) because `read`/`write` alone cannot query device dimensions.
+- Escape sequences starting with `\x1b[` instruct the terminal: `\x1b[2J` clears the entire screen (unlike `0J`/`1J`) without moving the cursor, and `\x1b[H` moves the 1-indexed cursor back to row `1`, column `1`.
+
+### Result
+
+Launching the program clears the terminal, draws a column of `~` tildes sized to the window (still missing the final row because every line writes a trailing `\r\n`), puts the cursor at the top-left, and exits cleanly with a cleared screen on `Ctrl-Q`.

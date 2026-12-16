@@ -4,3 +4,22 @@ description: Saving and restoring orig_termios via atexit(), clearing canonical,
 ---
 
 <EditorStep id="02-entering-raw-mode" />
+
+---
+
+### What We Did
+
+- Saved the original terminal state in global `orig_termios`, copied it into `raw` (`struct termios raw = orig_termios`), and registered `disableRawMode()` with `atexit()` to restore it on exit.
+- Cleared `ICRNL | IXON | BRKINT | INPCK | ISTRIP` in `c_iflag`, `OPOST` in `c_oflag`, and `ECHO | ICANON | ISIG | IEXTEN | INPCK` in `c_lflag`, while setting `CS8` (`|=`) in `c_cflag`.
+- Updated `main()` to inspect each incoming byte with `iscntrl()` and print its decimal ASCII value (and character if printable) with explicit `\r\n`.
+
+### Why
+
+- **Restoring safely:** Struct assignment performs a shallow copy (safe here because `struct termios` holds no pointers), keeping `orig_termios` clean so `atexit()` restores your shell when the program exits.
+- **Disabling line & signal handling (`c_lflag`):** Clearing `ICANON` switches from line-by-line to byte-by-byte reads; `ISIG` stops `Ctrl-C` (`SIGINT`) and `Ctrl-Z` (`SIGTSTP`); `IEXTEN` disables `Ctrl-V` literal quoting and fixes macOS discarding `Ctrl-O`.
+- **Raw input/output translation (`c_iflag`, `c_oflag`, `c_cflag`):** `IXON` disables `Ctrl-S` (`XOFF`) / `Ctrl-Q` (`XON`) flow control; `ICRNL` stops translating `\r` (`13`) into `\n` (`10`) on Enter; `OPOST` disables automatic `\n` -> `\r\n` conversion so we explicitly emit both carriage return (`\r`) and line feed (`\n`); `BRKINT`, `INPCK`, `ISTRIP`, and `CS8` complete standard raw mode.
+- **Inspecting bytes:** `iscntrl()` separates control codes (`0`–`31`, `127`) from printable ASCII (`32`–`126`) so we can see raw control bytes (`Ctrl-A` = `1` through `Ctrl-Z` = `26`, `Ctrl-J` = `10`, `Ctrl-M` = `13`).
+
+### Result
+
+Every keypress is received and printed immediately with its ASCII code without echoing or buffering, Ctrl shortcuts arrive as raw bytes instead of triggering signals or flow pauses, and pressing `q` exits while cleanly restoring the terminal.

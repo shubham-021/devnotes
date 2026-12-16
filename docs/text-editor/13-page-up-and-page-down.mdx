@@ -4,3 +4,20 @@ description: Decoding 4-byte CSI tilde sequences (\x1b[5~ and \x1b[6~) and using
 ---
 
 <EditorStep id="13-page-up-and-page-down" />
+
+---
+
+### What We Did
+
+- Added `PAGE_UP` and `PAGE_DOWN` to `enum editorKey`.
+- Updated `editorReadKey()` so that when `seq[0] == '['` and `seq[1]` is an ASCII digit (`'0'`–`'9'`), it reads `seq[2]` and returns `PAGE_UP` (`'5'`) or `PAGE_DOWN` (`'6'`) when `seq[2] == '~'`.
+- Added `PAGE_UP` / `PAGE_DOWN` handling in `editorProcessKeypress()` inside a `{ ... }` block that calls `editorMoveCursor()` `E.screenrows` times.
+
+### Why
+
+- Page Up (`\x1b[5~`) and Page Down (`\x1b[6~`) are 4-byte escape sequences with a digit followed by `~`, so `editorReadKey()` must inspect a third byte when `seq[1]` is numeric.
+- Repeating `editorMoveCursor()` inside a block-scoped `switch` case (curly braces are required in C to declare `int times` under a `case` label) reuses the existing bounds checks to move one full viewport height at a time.
+
+### Result
+
+Pressing Page Up jumps the cursor straight to the top row and pressing Page Down jumps it straight to the bottom row, clamped safely inside the screen.

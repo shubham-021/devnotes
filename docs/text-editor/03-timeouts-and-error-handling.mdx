@@ -4,3 +4,21 @@ description: Adding die() error reporting with errno/perror() and configuring no
 ---
 
 <EditorStep id="03-timeouts-and-error-handling" />
+
+---
+
+### What We Did
+
+- Added `<errno.h>` and a `die(const char *s)` helper that calls `perror(s)` and `exit(1)`, wiring error checks into `tcgetattr()`, `tcsetattr()`, and `read()` (ignoring `errno == EAGAIN`).
+- Configured noncanonical `read()` timing via `raw.c_cc[VMIN] = 0` and `raw.c_cc[VTIME] = 1`.
+- Rewrote `main()` as a `while (1)` loop that resets `char c = '\0'` on each iteration, prints the byte, and breaks when `c == 'q'`.
+
+### Why
+
+- `VMIN` and `VTIME` index into `c_cc` (the control-characters array) to control `read()` in raw mode: `VMIN = 0` sets the minimum bytes before returning to `0`, and `VTIME = 1` sets a `100ms` (`0.1` second) timeout.
+- With a timeout, `read()` no longer blocks forever when idle; if no key is pressed, it returns `0` without touching `c` (which keeps `'\0'` because we re-initialize it each loop), while rapid typing still returns immediately after every keypress.
+- Checking `-1` returns with `die()` catches real terminal failures (like reading from a non-TTY), while `errno != EAGAIN` avoids crashing on platforms where timed-out reads return `EAGAIN`.
+
+### Result
+
+While idle, the program prints `0` every tenth of a second; typed keys print immediately without waiting for the timeout; `q` exits cleanly; and failing syscalls print an error message and exit with status `1`.

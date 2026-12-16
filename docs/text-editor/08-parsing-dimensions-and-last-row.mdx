@@ -4,3 +4,20 @@ description: Parsing rows and cols out of &buf[2] with sscanf(), re-enabling the
 ---
 
 <EditorStep id="08-parsing-dimensions-and-last-row" />
+
+---
+
+### What We Did
+
+- Replaced the debug print in `getCursorPosition()` with prefix validation (`buf[0] != '\x1b' || buf[1] != '['`) and `sscanf(&buf[2], "%d;%d", rows, cols) != 2`, returning `0` on success.
+- Removed the temporary `1 ||` in `getWindowSize()` so `ioctl(TIOCGWINSZ)` runs first and `getCursorPosition()` acts purely as a fallback.
+- Guarded the `"\r\n"` write in `editorDrawRows()` with `if (y < E.screenrows - 1)`.
+
+### Why
+
+- Unlike `scanf()` (which reads from `stdin`), `sscanf()` parses formatted integers directly from an in-memory string—starting at `&buf[2]` skips `\x1b[` and populates `*rows` and `*cols`.
+- Previously, writing `~\r\n` on every iteration emitted a trailing newline after the last line, scrolling the terminal down once and leaving the bottom row without a tilde. Skipping `"\r\n"` on `y == E.screenrows - 1` keeps the final `~` on screen.
+
+### Result
+
+The editor detects terminal dimensions via `ioctl()` (with a working VT100 cursor-query fallback), draws `~` cleanly on every row including the bottom row without scrolling, and waits for `Ctrl-Q`.

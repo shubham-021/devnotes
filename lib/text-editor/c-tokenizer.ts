@@ -1,6 +1,7 @@
 import type {
     CodeAnnotation,
     CSyntaxKind,
+    DiffStats,
     LineSegment,
     SyntaxToken,
     TokenizedLine,
@@ -652,14 +653,19 @@ function findLineMatches(
 }
 
 /**
- * Computes which 0-based line indices in `currCode` were added or changed
- * relative to `prevCode` using line-level LCS.
+ * Computes 0-based changed line indices in `currCode` and added/removed
+ * non-blank line counts relative to `prevCode` using line-level LCS.
  */
-export function computeChangedLines(
+export function computeLineDiff(
     prevCode: string | null,
     currCode: string
-): Set<number> {
-    if (!prevCode) return new Set();
+): { changedLines: Set<number>; diffStats: DiffStats } {
+    if (!prevCode) {
+        return {
+            changedLines: new Set(),
+            diffStats: { added: 0, removed: 0 },
+        };
+    }
 
     const a = prevCode.split("\n");
     const b = currCode.split("\n");
@@ -681,11 +687,13 @@ export function computeChangedLines(
         }
     }
 
+    const matchedPrev = new Set<number>();
     const matchedCurr = new Set<number>();
     let i = 0;
     let j = 0;
     while (i < m && j < n) {
         if (a[i] === b[j]) {
+            matchedPrev.add(i);
             matchedCurr.add(j);
             i++;
             j++;
@@ -696,14 +704,38 @@ export function computeChangedLines(
         }
     }
 
-    const changed = new Set<number>();
+    const changedLines = new Set<number>();
     for (let idx = 0; idx < n; idx++) {
         if (!matchedCurr.has(idx) && b[idx].trim() !== "") {
-            changed.add(idx);
+            changedLines.add(idx);
         }
     }
 
-    return changed;
+    let removed = 0;
+    for (let idx = 0; idx < m; idx++) {
+        if (!matchedPrev.has(idx) && a[idx].trim() !== "") {
+            removed++;
+        }
+    }
+
+    return {
+        changedLines,
+        diffStats: {
+            added: changedLines.size,
+            removed,
+        },
+    };
+}
+
+/**
+ * Computes which 0-based line indices in `currCode` were added or changed
+ * relative to `prevCode` using line-level LCS.
+ */
+export function computeChangedLines(
+    prevCode: string | null,
+    currCode: string
+): Set<number> {
+    return computeLineDiff(prevCode, currCode).changedLines;
 }
 
 export function tokenizeStepCode(
@@ -711,9 +743,12 @@ export function tokenizeStepCode(
     prevCode: string | null,
     stepNumber: number,
     annotations: Record<string, CodeAnnotation>
-): { lines: TokenizedLine[]; usedAnnotationIds: string[] } {
+): { lines: TokenizedLine[]; usedAnnotationIds: string[]; diffStats: DiffStats } {
     const rawLines = code.split("\n");
-    const changedSet = computeChangedLines(prevCode, code);
+    const { changedLines: changedSet, diffStats } = computeLineDiff(
+        prevCode,
+        code
+    );
     const usedIds = new Set<string>();
 
     const lines: TokenizedLine[] = rawLines.map((raw, idx) => {
@@ -766,5 +801,6 @@ export function tokenizeStepCode(
     return {
         lines,
         usedAnnotationIds: Array.from(usedIds),
+        diffStats,
     };
 }

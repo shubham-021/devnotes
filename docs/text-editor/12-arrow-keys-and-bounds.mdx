@@ -4,3 +4,20 @@ description: Mapping VT100 arrow escape sequences to enum editorKey integers (>=
 ---
 
 <EditorStep id="12-arrow-keys-and-bounds" />
+
+---
+
+### What We Did
+
+- Added `enum editorKey` starting at `1000` (`ARROW_LEFT`, `ARROW_RIGHT`, `ARROW_UP`, `ARROW_DOWN`) and widened `editorReadKey()`, `editorMoveCursor()`, and `editorProcessKeypress()` from `char` to `int`.
+- Extended `editorReadKey()` to read two extra bytes into `seq[3]` when encountering `'\x1b'` and translate `\x1b[A`–`\x1b[D` into `ARROW_UP`, `ARROW_DOWN`, `ARROW_RIGHT`, and `ARROW_LEFT` (returning `'\x1b'` on timeout or unrecognized sequences).
+- Switched `editorProcessKeypress()` and `editorMoveCursor()` from `w`/`a`/`s`/`d` to `ARROW_*` keys and added boundary checks (`E.cx != 0`, `E.cx != E.screencols - 1`, `E.cy != 0`, `E.cy != E.screenrows - 1`).
+
+### Why
+
+- Arrow keys emit 3-byte escape sequences rather than single characters, and giving virtual keys `int` values starting at `1000` keeps them outside the `char` range so they never collide with normal keypresses (while freeing `w`, `a`, `s`, and `d` for text).
+- Clamping against `0` and `screenrows - 1` / `screencols - 1` prevents moving the cursor past the edges of the terminal.
+
+### Result
+
+The physical arrow keys move the cursor smoothly in all four directions and stop cleanly at the screen boundaries, while standalone `Esc` presses still return `'\x1b'`.

@@ -4,3 +4,19 @@ description: Sending VT100 Device Status Report (\x1b[6n) and inspecting the ter
 ---
 
 <EditorStep id="06-querying-cursor-position" />
+
+---
+
+### What We Did
+
+- Added `getCursorPosition(int *rows, int *cols)` and updated `getWindowSize()`'s fallback branch to call it instead of returning `-1` directly.
+- Inside `getCursorPosition()`, sent `"\x1b[6n"` to `STDOUT_FILENO`, read the terminal's response byte-by-byte from `STDIN_FILENO` until timeout, printed each byte with `iscntrl()`, paused with `editorReadKey()`, and returned `-1`.
+
+### Why
+
+- Once `\x1b[999C\x1b[999B` places the cursor at the bottom-right corner, sending the VT100 Device Status Report (`n`) sequence with argument `6` (`\x1b[6n`) asks the terminal to report the cursor's coordinates back over standard input.
+- Printing the raw bytes first reveals the exact reply structure (`27`, `'['`, row digits, `';'`, column digits, `'R'`) before we buffer and parse it.
+
+### Result
+
+The program moves the cursor to the bottom-right corner, prints the terminal's DSR escape reply one byte per line (e.g., `27`, `'['`, digits, `';'`, digits, `'R'`), waits for a keypress, and exits via `die()`.

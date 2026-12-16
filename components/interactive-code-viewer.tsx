@@ -10,6 +10,7 @@ import { useTheme } from "@/lib/theme-context";
 import { cn } from "@/lib/utils";
 import type {
     CodeAnnotation,
+    DiffStats,
     TokenizedLine,
 } from "@/lib/text-editor/types";
 import { AnnotationPopover } from "./annotation-popover";
@@ -18,12 +19,14 @@ interface InteractiveCodeViewerProps {
     code: string;
     lines: TokenizedLine[];
     annotations: Record<string, CodeAnnotation>;
+    diffStats: DiffStats;
 }
 
 export function InteractiveCodeViewer({
     code,
     lines,
     annotations,
+    diffStats,
 }: InteractiveCodeViewerProps) {
     const { theme } = useTheme();
     const isDark = theme === "dark";
@@ -38,10 +41,7 @@ export function InteractiveCodeViewer({
     const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const changedLineCount = useMemo(
-        () => lines.filter((l) => l.isChanged).length,
-        [lines]
-    );
+    const hasDiff = diffStats.added > 0 || diffStats.removed > 0;
 
     const gutterDigits = useMemo(() => {
         let maxNum = 0;
@@ -147,7 +147,38 @@ export function InteractiveCodeViewer({
             <div className="relative rounded-lg overflow-hidden border border-[var(--border-hairline)] bg-[var(--surface-code)]">
                 {/* Minimal Top-Right Action Controls */}
                 <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5">
-                    {changedLineCount > 0 && (
+                    {hasDiff && showDiff && (
+                        <span
+                            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-mono tabular-nums border border-[var(--border-hairline)] bg-[var(--bg-elevated)] select-none"
+                            aria-label={`${diffStats.added} lines added, ${diffStats.removed} lines removed`}
+                            title={`${diffStats.added} added, ${diffStats.removed} removed vs previous step`}
+                        >
+                            <span
+                                className={
+                                    diffStats.added > 0
+                                        ? isDark
+                                            ? "text-emerald-400"
+                                            : "text-emerald-700"
+                                        : "text-[var(--text-muted)]"
+                                }
+                            >
+                                +{diffStats.added}
+                            </span>
+                            <span
+                                className={
+                                    diffStats.removed > 0
+                                        ? isDark
+                                            ? "text-rose-400"
+                                            : "text-rose-700"
+                                        : "text-[var(--text-muted)]"
+                                }
+                            >
+                                -{diffStats.removed}
+                            </span>
+                        </span>
+                    )}
+
+                    {hasDiff && (
                         <button
                             type="button"
                             onClick={() => setShowDiff((v) => !v)}

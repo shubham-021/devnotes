@@ -4,3 +4,18 @@ description: Formatting a version welcome banner with snprintf(), clamping it fo
 ---
 
 <EditorStep id="10-welcome-message" />
+
+---
+
+### What We Did
+
+- Defined `#define EDITOR_VERSION "0.0.1"` and updated `editorDrawRows()` so that on row `y == E.screenrows / 3` it formats `"Text Editor -- version %s"` into `char welcome[80]` with `snprintf()`, clamps `welcomelen` to `E.screencols`, and pads it with spaces after the leading `~` to center it (`padding = (E.screencols - welcomelen) / 2`).
+
+### Why
+
+- A welcome banner one-third down the viewport displays the editor's name and version when no file is open yet.
+- Clamping `welcomelen` to `E.screencols` prevents overflowing narrow terminal windows, and writing `"~"` before decrementing `padding` preserves the left-hand tilde column while centering the remaining space.
+
+### Result
+
+Launching the editor renders `Text Editor -- version 0.0.1` centered one-third down the terminal screen with `~` markers preserved along the left edge, truncating cleanly on narrow windows.

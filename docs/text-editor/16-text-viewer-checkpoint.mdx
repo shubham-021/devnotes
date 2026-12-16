@@ -4,3 +4,17 @@ description: Baseline carried forward from Step 15 as the starting checkpoint fo
 ---
 
 <EditorStep id="16-text-viewer-checkpoint" />
+
+---
+
+### What We Did
+
+- Created the starting checkpoint for **Chapter 3: A text viewer**, carrying forward the complete raw-mode, rendering, and key-handling code from Step 15 unchanged.
+
+### Why
+
+- Separating Chapter 2's completed terminal I/O and navigation baseline into its own starting file sets a clean foundation before introducing row buffers (`erow`), file opening, and vertical/horizontal scrolling.
+
+### Result
+
+Compiles and runs identically to Step 15—displaying the centered welcome banner, `~` rows, and bounded cursor navigation (`Ctrl-Q` to quit)—ready for text-viewer features to be added next.

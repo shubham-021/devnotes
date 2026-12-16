@@ -4,3 +4,20 @@ description: Handling multiple terminal escape sequence variants for Home and En
 ---
 
 <EditorStep id="14-home-and-end-keys" />
+
+---
+
+### What We Did
+
+- Added `HOME_KEY` and `END_KEY` to `enum editorKey`.
+- Extended `editorReadKey()` to recognize Home (`\x1b[1~`, `\x1b[7~`, `\x1b[H`, and `seq[0] == '0'` + `'H'`) and End (`\x1b[4~`, `\x1b[8~`, `\x1b[F`, and `seq[0] == '0'` + `'F'`).
+- Wired `HOME_KEY` (`E.cx = 0`) and `END_KEY` (`E.cx = E.screenrows - 1`) into `editorProcessKeypress()`.
+
+### Why
+
+- Different terminal emulators and OS keymaps send different escape sequences for Home and End, so matching all common tilde and letter variants makes horizontal jumps portable.
+- *(Checkpoint note: in this step's code, the `else if` branch checks digit `'0'` instead of `'O'` for SS3 sequences, and `END_KEY` assigns `E.screenrows - 1` instead of `E.screencols - 1`.)*
+
+### Result
+
+Pressing Home moves the cursor straight to column `0` on the current line, and pressing End jumps `E.cx` rightward across the row (to `E.screenrows - 1` in this snapshot).

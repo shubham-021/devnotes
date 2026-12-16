@@ -21,8 +21,8 @@ export function EditorStep({ id }: EditorStepProps) {
         );
     }
 
-    const { prev, next } = getStepNeighbors(step.stepNumber);
-    const { lines, usedAnnotationIds } = tokenizeStepCode(
+    const { prev } = getStepNeighbors(step.stepNumber);
+    const { lines, usedAnnotationIds, diffStats } = tokenizeStepCode(
         step.code,
         prev?.code ?? null,
         step.stepNumber,
@@ -41,6 +41,7 @@ export function EditorStep({ id }: EditorStepProps) {
             code={step.code}
             lines={lines}
             annotations={stepAnnotations}
+            diffStats={diffStats}
         />
     );
 }

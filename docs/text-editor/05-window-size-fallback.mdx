@@ -4,3 +4,19 @@ description: Forcing the ioctl() fallback branch and pushing the cursor to the b
 ---
 
 <EditorStep id="05-window-size-fallback" />
+
+---
+
+### What We Did
+
+- Added a fallback branch inside `getWindowSize()` (temporarily forced with `1 ||`) that writes `"\x1b[999C\x1b[999B"`, pauses with `editorReadKey()`, and returns `-1`.
+
+### Why
+
+- `ioctl(TIOCGWINSZ)` is not guaranteed to succeed on every terminal or system, so we need a fallback that moves the cursor to the bottom-right corner and then queries its coordinates.
+- Because there is no single "move to bottom-right" sequence, we chain `999C` (cursor right) and `999B` (cursor down): VT100 guarantees `C` and `B` clamp at the screen edges without scrolling, whereas `\x1b[999;999H` behavior off-screen is unspecified.
+- Adding `1 ||` forces the fallback path on systems where `ioctl()` works, and `editorReadKey()` pauses execution so we can observe the cursor position before `die()` clears the screen.
+
+### Result
+
+On startup, the cursor jumps to the bottom-right corner of the terminal and waits; pressing any key causes `getWindowSize()` to return `-1`, triggering `die("getWindowSize")` to clear the screen and print the error.

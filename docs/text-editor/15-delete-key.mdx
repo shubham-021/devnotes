@@ -4,3 +4,17 @@ description: Adding DEL_KEY to enum editorKey and decoding \x1b[3~ so the Delete
 ---
 
 <EditorStep id="15-delete-key" />
+
+---
+
+### What We Did
+
+- Added `DEL_KEY` to `enum editorKey` and mapped `case '3':` inside the `\x1b[<digit>~` branch of `editorReadKey()` to return `DEL_KEY`.
+
+### Why
+
+- Pressing the Delete key sends the 4-byte sequence `\x1b[3~`. Decoding it to `DEL_KEY` now prevents trailing escape bytes from leaking through as stray input, while leaving the key's editing action unimplemented until text rows exist.
+
+### Result
+
+The editor cleanly recognizes the Delete key as `DEL_KEY` and ignores it without side effects, completing the Chapter 2 key-input setup.

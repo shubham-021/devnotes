@@ -4,3 +4,20 @@ description: Tracking 0-indexed E.cx and E.cy coordinates, converting them to 1-
 ---
 
 <EditorStep id="11-cursor-movement-wasd" />
+
+---
+
+### What We Did
+
+- Added `int cx, cy;` to `struct editorConfig` and initialized both to `0` inside `initEditor()`.
+- Replaced the trailing `\x1b[H` in `editorRefreshScreen()` with `snprintf(buf, sizeof(buf), "\x1b[%d;%dH", E.cy + 1, E.cx + 1)` appended via `strlen(buf)`.
+- Added `editorMoveCursor(char key)` and mapped `'w'`, `'a'`, `'s'`, and `'d'` in `editorProcessKeypress()` to decrement/increment `E.cy` and `E.cx`.
+
+### Why
+
+- The editor needs to track its own cursor position (`E.cx` column, `E.cy` row) starting from `(0, 0)` at the top-left of the screen.
+- Because VT100's `H` command uses 1-indexed coordinates (`row;col`), we add `1` to `E.cy` and `E.cx` so the terminal cursor moves to the tracked position after each frame is drawn; WASD serves as a quick input test before adding arrow-key decoding.
+
+### Result
+
+Pressing `w`, `a`, `s`, and `d` moves the visible cursor up, left, down, and right across the terminal—though with no bounds checks yet, moving past screen edges can drive coordinates negative or off-screen.

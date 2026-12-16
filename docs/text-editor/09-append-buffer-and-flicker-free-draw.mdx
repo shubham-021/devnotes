@@ -4,3 +4,20 @@ description: Building a dynamic struct abuf with realloc()/memcpy() to flush the
 ---
 
 <EditorStep id="09-append-buffer-and-flicker-free-draw" />
+
+---
+
+### What We Did
+
+- Included `<string.h>` and built a dynamic append buffer (`struct abuf`, `ABUF_INIT`, `abAppend()`, `abFree()`) that grows with `realloc()` and copies new bytes to `&new[ab->len]` via `memcpy()`.
+- Updated `editorDrawRows(struct abuf *ab)` and `editorRefreshScreen()` to append every draw operation into `ab`, remove `\x1b[2J`, clear each line individually with `\x1b[K`, wrap the frame with `\x1b[?25l` (hide cursor) and `\x1b[?25h` (show cursor), and flush the entire frame in one `write(STDOUT_FILENO, ab.b, ab.len)`.
+
+### Why
+
+- **Single `write()` per frame:** Making many small `write()` calls can introduce tiny pauses between draws and cause screen flicker. Since C has no built-in dynamic string type, `struct abuf` lets us accumulate the whole frame and update the terminal at once.
+- **Line-by-line erase (`\x1b[K`):** Clearing the whole screen (`\x1b[2J`) before redrawing flashes needlessly; the `K` command with default argument `0` erases only from the cursor to the end of the current line as each row is redrawn.
+- **Cursor hide/show (`h`/`l` modes):** Hiding the cursor with `\x1b[?25l` before drawing and re-enabling it with `\x1b[?25h` afterward keeps the cursor from flashing mid-screen during a refresh.
+
+### Result
+
+Every screen refresh now happens atomically in a single `write()` call without full-screen clears or cursor flicker.

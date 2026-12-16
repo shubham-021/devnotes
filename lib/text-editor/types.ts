@@ -68,3 +68,8 @@ export interface TokenizedLine {
     isChanged: boolean;
     segments: LineSegment[];
 }
+
+export interface DiffStats {
+    added: number;
+    removed: number;
+}

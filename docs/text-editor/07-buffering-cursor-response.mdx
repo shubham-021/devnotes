@@ -4,3 +4,18 @@ description: Reading the \x1b[rows;colsR response into a NUL-terminated char buf
 ---
 
 <EditorStep id="07-buffering-cursor-response" />
+
+---
+
+### What We Did
+
+- Replaced the byte-by-byte `printf` loop in `getCursorPosition()` with a `char buf[32]` loop (`while (i < sizeof(buf) - 1)`) that reads the `\x1b[6n` reply until `'R'`, sets `buf[i] = '\0'`, prints `&buf[1]`, and pauses on `editorReadKey()`.
+
+### Why
+
+- To parse the row and column numbers, the terminal's reply needs to live in memory as a proper NUL-terminated C string (`'\0'` at the end, reserving 1 byte via `sizeof(buf) - 1`).
+- Passing `&buf[1]` instead of `buf` skips the leading `'\x1b'` byte so the terminal displays `[rows;colsR` as readable text instead of interpreting `\x1b[` as an invisible escape command.
+
+### Result
+
+Running the program prints the buffered cursor-position string (e.g., `&buf[1]: '[52;82R'`), waits for a keypress, and exits through `die("getWindowSize")`.
