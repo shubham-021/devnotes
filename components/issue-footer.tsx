@@ -1,10 +1,16 @@
 import { Github } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const ISSUES_URL = "https://github.com/shubham-021/devnotes/issues";
 
-export function IssueFooter() {
+export function IssueFooter({ className }: { className?: string }) {
     return (
-        <footer className="mt-12 pt-5 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2.5 text-[12px] text-[var(--text-muted)]">
+        <footer
+            className={cn(
+                "mt-12 pt-5 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2.5 text-[12px] text-[var(--text-muted)]",
+                className
+            )}
+        >
             <span>Found a bug or something explained incorrectly?</span>
             <a
                 href={ISSUES_URL}

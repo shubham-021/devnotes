@@ -289,7 +289,7 @@ export function DocStage({
                             "w-9 h-9 rounded-full border inline-flex items-center justify-center transition-colors duration-150",
                             "border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]",
                             prev &&
-                                "group-hover/btn:border-[var(--border-strong)] group-hover/btn:text-[var(--text-primary)] group-hover/btn:bg-[var(--surface-subtle)]"
+                            "group-hover/btn:border-[var(--border-strong)] group-hover/btn:text-[var(--text-primary)] group-hover/btn:bg-[var(--surface-subtle)]"
                         )}
                     >
                         <ChevronLeft className="w-4 h-4" />
@@ -334,7 +334,7 @@ export function DocStage({
                             "w-9 h-9 rounded-full border inline-flex items-center justify-center transition-colors duration-150",
                             "border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]",
                             next &&
-                                "group-hover/btn:border-[var(--border-strong)] group-hover/btn:text-[var(--text-primary)] group-hover/btn:bg-[var(--surface-subtle)]"
+                            "group-hover/btn:border-[var(--border-strong)] group-hover/btn:text-[var(--text-primary)] group-hover/btn:bg-[var(--surface-subtle)]"
                         )}
                     >
                         <ChevronRight className="w-4 h-4" />
@@ -527,7 +527,36 @@ export function DocStage({
 
                             {children}
 
-                            <IssueFooter />
+                            {slugKey.startsWith("text-editor/") && (
+                                <aside
+                                    aria-label="Tutorial attribution"
+                                    className="mt-10 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-3.5 text-[13px] leading-relaxed text-[var(--text-secondary)]"
+                                >
+                                    <div className="mb-1 font-mono text-[10.5px] uppercase tracking-widest text-[var(--text-muted)]">
+                                        Note
+                                    </div>
+                                    <p className="m-0">
+                                        This is not an original product or tutorial of mine, I&apos;m learning how to build a text editor by following{" "}
+                                        <a
+                                            href="https://viewsourcecode.org/snaptoken/kilo/"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="underline underline-offset-4 decoration-[var(--border-strong)] text-[var(--text-primary)] hover:decoration-[var(--text-primary)] transition-colors"
+                                        >
+                                            Build Your Own Text Editor (kilo)
+                                        </a>{" "}
+                                        on viewsourcecode.org. This section is simply how I&apos;m structuring my notes along the way and sharing them with the world.
+                                    </p>
+                                </aside>
+                            )}
+
+                            <IssueFooter
+                                className={
+                                    slugKey.startsWith("text-editor/")
+                                        ? "mt-6"
+                                        : undefined
+                                }
+                            />
                         </motion.article>
                     </motion.div>
                 </div>
