@@ -30,6 +30,8 @@
   --text-muted: #8b8b96;
   --border-hairline: rgba(255, 255, 255, 0.085);
   --border-strong: rgba(255, 255, 255, 0.2);
+  --selection-bg: #5e5e68;
+  --selection-text: #ffffff;
 }
 
 /* Light (Crisp Alabaster) */
@@ -46,6 +48,8 @@
   --text-muted: #6e6e77;
   --border-hairline: rgba(20, 20, 22, 0.095);
   --border-strong: rgba(20, 20, 22, 0.22);
+  --selection-bg: #27272a;
+  --selection-text: #fafafa;
 }
 
 /* Rainy (Overcast Sky Blue — light polarity) */
@@ -62,6 +66,8 @@
   --text-muted: #46607a;
   --border-hairline: rgba(16, 40, 66, 0.13);
   --border-strong: rgba(16, 40, 66, 0.27);
+  --selection-bg: #245280;
+  --selection-text: #f4f8fc;
 }
 
 /* Sunny (Warm Sunlit Cream-Yellow) */
@@ -78,6 +84,8 @@
   --text-muted: #75674b;
   --border-hairline: rgba(102, 74, 24, 0.12);
   --border-strong: rgba(102, 74, 24, 0.25);
+  --selection-bg: #e09d16;
+  --selection-text: #181205;
 }
 
 /* Thunderstorm (Dense Cloud Dark Blue-Black — dark polarity) */
@@ -94,6 +102,8 @@
   --text-muted: #6e7fa4;
   --border-hairline: rgba(255, 255, 255, 0.095);
   --border-strong: rgba(255, 255, 255, 0.21);
+  --selection-bg: #315ba0;
+  --selection-text: #f4f8ff;
 }
 
 /* Christmas (Dark Winter Night — shade of black with subtle blue/red mood) */
@@ -110,6 +120,8 @@
   --text-muted: #7f8396;
   --border-hairline: rgba(255, 255, 255, 0.085);
   --border-strong: rgba(147, 197, 253, 0.24);
+  --selection-bg: #a8232d;
+  --selection-text: #fafafa;
 }
 
 html.christmas-broom-active,
@@ -175,6 +187,11 @@ html,
 body {
   background-color: var(--bg-surface);
   color: var(--text-primary);
+}
+
+::selection {
+  background-color: var(--selection-bg);
+  color: var(--selection-text);
 }
 
 /* Prevent flash only before hydration when user previously collapsed module bar */

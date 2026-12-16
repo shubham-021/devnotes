@@ -9,7 +9,7 @@ import {
     type ReactNode,
 } from "react";
 
-export type ReadingWidth = "narrow" | "standard" | "wide";
+export type ReadingWidth = "standard" | "wide" | "extra-wide";
 export type FontSizeOption = 13 | 14 | 15 | 16 | 17;
 export type LineHeightOption = "compact" | "default" | "relaxed";
 
@@ -26,9 +26,9 @@ export const DEFAULT_VIEW_SETTINGS: ViewSettings = {
 };
 
 const WIDTH_CSS: Record<ReadingWidth, string> = {
-    narrow: "40rem",
     standard: "48rem",
-    wide: "57.5rem",
+    wide: "60rem",
+    "extra-wide": "75rem",
 };
 
 const LINE_HEIGHT_CSS: Record<LineHeightOption, string> = {

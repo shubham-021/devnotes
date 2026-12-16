@@ -89,7 +89,7 @@ export function TopNav() {
         <LayoutGroup>
             <header className="sticky top-0 z-40 surface-header border-b border-[var(--border-hairline)] transition-colors duration-200">
                 {/* Row 1: Primary Bar */}
-                <div className="max-w-5xl mx-auto px-4 sm:px-6 h-12 flex items-center justify-between gap-3">
+                <div className="max-w-[var(--content-max-width)] mx-auto px-4 sm:px-6 h-12 flex items-center justify-between gap-3 transition-[max-width] duration-200">
                     <div className="flex items-center gap-2.5 min-w-0">
                         <motion.div whileTap={{ scale: 0.96 }} className="shrink-0">
                             <Link
@@ -187,7 +187,7 @@ export function TopNav() {
                                 <nav
                                     ref={moduleScrollRef}
                                     aria-label="Modules"
-                                    className="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex flex-nowrap sm:flex-wrap items-center gap-1 overflow-x-auto sm:overflow-visible no-scrollbar"
+                                    className="max-w-[var(--content-max-width)] mx-auto px-4 sm:px-6 py-2.5 flex flex-nowrap sm:flex-wrap items-center gap-1 overflow-x-auto sm:overflow-visible no-scrollbar transition-[max-width] duration-200"
                                 >
                                     {navigation.map((section, idx) => {
                                         const isActive = activeModuleTitle === section.title;
@@ -275,7 +275,7 @@ export function TopNav() {
                             }}
                             className="overflow-hidden border-t border-[var(--border-hairline)] relative"
                         >
-                            <div className="max-w-5xl mx-auto px-4 sm:px-6 relative">
+                            <div className="max-w-[var(--content-max-width)] mx-auto px-4 sm:px-6 relative transition-[max-width] duration-200">
                                 {/* Subtle edge fades when horizontally scrollable */}
                                 <div
                                     aria-hidden="true"

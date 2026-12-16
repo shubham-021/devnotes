@@ -68,9 +68,9 @@ const AMBIENCE_OPTIONS: {
 ];
 
 const WIDTH_OPTIONS: { value: ReadingWidth; label: string; hint: string }[] = [
-    { value: "narrow", label: "Narrow", hint: "640" },
     { value: "standard", label: "Standard", hint: "768" },
-    { value: "wide", label: "Wide", hint: "920" },
+    { value: "wide", label: "Wide", hint: "960" },
+    { value: "extra-wide", label: "Extra Wide", hint: "1200" },
 ];
 
 const SIZE_OPTIONS: FontSizeOption[] = [13, 14, 15, 16, 17];
@@ -126,9 +126,9 @@ function ToggleSwitch({
 }
 
 const WIDTH_PX: Record<ReadingWidth, number> = {
-    narrow: 640,
     standard: 768,
-    wide: 920,
+    wide: 960,
+    "extra-wide": 1200,
 };
 
 function SliderControl({
