@@ -57,9 +57,9 @@ const LEGACY_SNOW_COLLECTION_KEY = "devnotes-christmas-snow-collection";
 const SNOW_HEIGHT_STORAGE_KEY = "devnotes-christmas-snow-height";
 const SNOW_SPREAD_STORAGE_KEY = "devnotes-christmas-snow-spread";
 
-export const DEFAULT_SNOW_HEIGHT = 54;
+export const DEFAULT_SNOW_HEIGHT = 20;
 export const MAX_SNOW_HEIGHT = 90;
-export const DEFAULT_SNOW_SPREAD = 100;
+export const DEFAULT_SNOW_SPREAD = 47;
 
 function clampInt(val: number, min: number, max: number) {
     return Math.round(Math.max(min, Math.min(max, val)));

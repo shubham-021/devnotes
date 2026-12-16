@@ -40,32 +40,28 @@ const SPRING = { type: "spring", stiffness: 420, damping: 34 } as const;
 const AMBIENCE_OPTIONS: {
     value: AmbienceMode;
     label: string;
-    swatch: string;
     icon: typeof Moon;
     mobile: boolean;
 }[] = [
-    { value: "dark", label: "Dark", swatch: "#09090b", icon: Moon, mobile: true },
-    { value: "light", label: "Light", swatch: "#f8f8f6", icon: Sun, mobile: true },
+    { value: "dark", label: "Dark", icon: Moon, mobile: true },
+    { value: "light", label: "Light", icon: Sun, mobile: true },
     {
         value: "system",
         label: "System",
-        swatch: "linear-gradient(135deg, #09090b 50%, #f8f8f6 50%)",
         icon: Monitor,
         mobile: true,
     },
-    { value: "rainy", label: "Rainy", swatch: "#dce7f2", icon: CloudRain, mobile: false },
-    { value: "sunny", label: "Sunny", swatch: "#f7ebd0", icon: SunDim, mobile: false },
+    { value: "rainy", label: "Rainy", icon: CloudRain, mobile: false },
+    { value: "sunny", label: "Sunny", icon: SunDim, mobile: false },
     {
         value: "thunderstorm",
         label: "Storm",
-        swatch: "#060a16",
         icon: CloudLightning,
         mobile: false,
     },
     {
         value: "christmas",
         label: "Christmas",
-        swatch: "linear-gradient(135deg, #ef4444 50%, #3b82f6 50%)",
         icon: Snowflake,
         mobile: false,
     },
@@ -424,15 +420,10 @@ export function SettingsButton() {
                                                             className="absolute inset-0 rounded-lg bg-[var(--surface-active)] -z-10"
                                                         />
                                                     )}
-                                                    <span
-                                                        aria-hidden="true"
-                                                        className="w-3 h-3 rounded-full border border-[var(--border-strong)] shrink-0"
-                                                        style={{ background: opt.swatch }}
-                                                    />
                                                     <span className="text-[12px] font-medium truncate">
                                                         {opt.label}
                                                     </span>
-                                                    <Icon className="w-3 h-3 ml-auto opacity-60 shrink-0" />
+                                                    <Icon className="w-3.5 h-3.5 ml-auto opacity-60 shrink-0" />
                                                 </motion.button>
                                             );
                                         })}
@@ -478,7 +469,7 @@ export function SettingsButton() {
                                                     value={snowHeight}
                                                     min={0}
                                                     max={MAX_SNOW_HEIGHT}
-                                                    step={3}
+                                                    step={1}
                                                     displayValue={
                                                         snowHeight === 0
                                                             ? "Off"

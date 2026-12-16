@@ -50,50 +50,50 @@
 
 /* Rainy (Overcast Sky Blue — light polarity) */
 :root[data-ambience="rainy"] {
-  --bg-surface: #e3ecf4;
-  --bg-header-solid: #e3ecf4;
-  --bg-elevated: #edf3f9;
-  --surface-card: #dae5f0;
-  --surface-subtle: rgba(16, 40, 66, 0.055);
-  --surface-active: rgba(16, 40, 66, 0.11);
-  --surface-code: #d7e3ee;
-  --text-primary: #0f2032;
-  --text-secondary: #22384f;
-  --text-muted: #546d87;
-  --border-hairline: rgba(16, 40, 66, 0.12);
-  --border-strong: rgba(16, 40, 66, 0.25);
+  --bg-surface: #cbdceb;
+  --bg-header-solid: #cbdceb;
+  --bg-elevated: #d9e6f2;
+  --surface-card: #c1d4e6;
+  --surface-subtle: rgba(16, 40, 66, 0.06);
+  --surface-active: rgba(16, 40, 66, 0.12);
+  --surface-code: #bdd1e3;
+  --text-primary: #0e1e2f;
+  --text-secondary: #1f344b;
+  --text-muted: #46607a;
+  --border-hairline: rgba(16, 40, 66, 0.13);
+  --border-strong: rgba(16, 40, 66, 0.27);
 }
 
-/* Sunny (Warm Sunlit Linen) */
+/* Sunny (Warm Sunlit Cream-Yellow) */
 :root[data-ambience="sunny"] {
-  --bg-surface: #fcfaf3;
-  --bg-header-solid: #fcfaf3;
-  --bg-elevated: #fffdf8;
-  --surface-card: #f6f1e4;
-  --surface-subtle: rgba(92, 68, 28, 0.05);
-  --surface-active: rgba(92, 68, 28, 0.105);
-  --surface-code: #f2ecdc;
-  --text-primary: #1f1a12;
-  --text-secondary: #3f3628;
-  --text-muted: #7c6f5b;
-  --border-hairline: rgba(92, 68, 28, 0.115);
-  --border-strong: rgba(92, 68, 28, 0.24);
+  --bg-surface: #fdf7df;
+  --bg-header-solid: #fdf7df;
+  --bg-elevated: #fffdf2;
+  --surface-card: #f9efd0;
+  --surface-subtle: rgba(102, 74, 24, 0.055);
+  --surface-active: rgba(102, 74, 24, 0.11);
+  --surface-code: #f6ebc6;
+  --text-primary: #1f1a10;
+  --text-secondary: #3e3522;
+  --text-muted: #75674b;
+  --border-hairline: rgba(102, 74, 24, 0.12);
+  --border-strong: rgba(102, 74, 24, 0.25);
 }
 
 /* Thunderstorm (Dense Cloud Dark Blue-Black — dark polarity) */
 :root[data-ambience="thunderstorm"] {
   --bg-surface: #05070e;
   --bg-header-solid: #05070e;
-  --bg-elevated: #0b1020;
+  --bg-elevated: #0d0d10;
   --surface-card: #080c18;
-  --surface-subtle: rgba(140, 172, 238, 0.055);
-  --surface-active: rgba(140, 172, 238, 0.11);
+  --surface-subtle: rgba(255, 255, 255, 0.05);
+  --surface-active: rgba(255, 255, 255, 0.1);
   --surface-code: #080c17;
   --text-primary: #e6ecf8;
   --text-secondary: #bcc8e2;
   --text-muted: #6e7fa4;
-  --border-hairline: rgba(140, 172, 238, 0.105);
-  --border-strong: rgba(140, 172, 238, 0.24);
+  --border-hairline: rgba(255, 255, 255, 0.095);
+  --border-strong: rgba(255, 255, 255, 0.21);
 }
 
 /* Christmas (Dark Winter Night — shade of black with subtle blue/red mood) */
